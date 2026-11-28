@@ -34,19 +34,18 @@ Wrangler 会启动本地预览并打印地址。也可以直接用浏览器打�
 npm run dry-run
 ```
 
-## 手动部署到 Cloudflare Workers
+## Cloudflare Workers Builds 生产部署
 
-本仓库保留原网站对应的 Wrangler Worker 名称 `us-offer-radar-1128`。部署会影响 Cloudflare 账户中的资源；本地测试、GitHub 推送和仓库设置本身都不会部署网站。
+当前生产发布由 Cloudflare Workers Builds 连接本私有仓库 `Darkspace-As/deals-website` 的 `main` 分支完成。向 `main` 推送提交会触发生产部署；Workers Builds 使用以下配置：
 
-仅在明确要发布且确认 Cloudflare 登录账户、现有 Worker 名称及静态资源配置后，才按以下步骤操作：
+- Root directory：`/`（仓库根目录）
+- Build command：留空（本项目没有构建步骤）
+- Deploy command：`npx wrangler deploy`
+- Preview deployments：关闭
 
-1. 确认 Cloudflare Dashboard 中目标账户已有 `us-offer-radar-1128` Worker，且这正是准备更新的网站。若目标不存在、账户不符或绑定/环境配置不清楚，先停止；不要盲目执行部署，以免新建资源或覆盖错误目标。
-2. 安装 Node.js 18+，在仓库根目录执行 `npm ci`。
-3. 使用 `npx wrangler login` 登录正确的 Cloudflare 账户；不要把 API Token、密码或其他凭据写入仓库。
-4. 运行 `npm run dev` 预览；运行 `npm run dry-run` 检查部署包。
-5. 只有确认部署目标及其现有设置无误并获得发布授权后，才运行 `npm run deploy`。发布后检查线上页面和 Cloudflare 部署记录。
+Wrangler 配置中的 Worker 名称为 `us-offer-radar-1128`，静态资源目录为 `./public`；本网站生产地址为 <https://us-offer-radar-1128.abyssinian-pulsar.workers.dev>。生产部署将该目录发布到此 Worker。`npm run dev` 仅用于本地预览，`npm run dry-run` 仅检查部署包，两者都不会发布。`npm run deploy` 是包内可手动执行的 Wrangler 发布命令；日常生产更新以 Workers Builds 对 `main` 的部署为准，避免建立重复的自动部署流程。
 
-本仓库不包含 GitHub Actions、Workers Builds 连接或其他自动部署配置。任何自动部署连接都应在单独确认目标与发布规则后设置。
+Workers Builds 的配置由 Cloudflare 管理，不存放在本仓库中；不要为同一网站另加 GitHub Actions 或重复的自动部署连接。
 
 ## 版本与后续维护
 
