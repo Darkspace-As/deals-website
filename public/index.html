@@ -2,10 +2,10 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f5c4d">
-  <meta name="description" content="美国公开优惠与正规资源索引。仅展示服务端公开信息，不收集个人身份资料。">
-  <title>优惠雷达｜公开优惠与正规资源</title>
+  <meta name="description" content="海外雷达 Overseas Radar：以来源可核验的公开海外资源为基础，逐步建设长期可管理的情报平台。">
+  <title>海外雷达 Overseas Radar｜海外资源情报平台</title>
   <link rel="stylesheet" href="/styles.css">
   <script src="/app.js" defer></script>
 </head>
@@ -13,51 +13,107 @@
   <a class="skip-link" href="#offers">跳到公开信息</a>
   <div class="shell">
     <header class="topbar">
-      <a class="brand" href="/" aria-label="优惠雷达首页"><span class="brand-mark" aria-hidden="true">◎</span><span>优惠雷达</span></a>
+      <a class="brand" href="/" aria-label="海外雷达首页"><span class="brand-mark" aria-hidden="true">◎</span><span>海外雷达 <small>OVERSEAS RADAR</small></span></a>
       <div class="top-actions"><span id="api-status" class="status status-pending">正在连接公开数据…</span><button id="theme-toggle" class="icon-button" type="button" aria-label="切换深浅色模式">深色</button></div>
     </header>
     <main>
       <section class="hero" aria-labelledby="hero-title">
-        <div class="eyebrow">PUBLIC DEALS TRACKER · U.S.</div>
-        <h1 id="hero-title">少花一点，<br>资料留在你手里。</h1>
-        <p>查看服务端 D1 返回的美国公开优惠与正规资源。这里只做信息索引，不替你申请，也不保存身份资料或搜索历史。</p>
-        <a class="button button-light" href="#offers">浏览公开信息 <span aria-hidden="true">↓</span></a>
+        <div class="eyebrow">OVERSEAS RADAR · PHASE ONE</div>
+        <h1 id="hero-title">海外资源，<br>从可靠来源开始。</h1>
+        <p>以美国公开信息为起点，保留原始来源，支持本地检索与授权管理。当前阶段不做自动抓取，不替你申请服务，也不保存个人身份资料。</p>
+        <a class="button button-light" href="#offers">浏览公开资源 <span aria-hidden="true">↓</span></a>
       </section>
 
       <div id="global-error" class="notice notice-error" role="alert" hidden></div>
-      <section class="stats" aria-label="实时数据摘要">
-        <article class="stat"><span class="stat-label">公开记录</span><strong id="stat-records">—</strong><span>来自 D1 API</span></article>
-        <article class="stat"><span class="stat-label">动态类别</span><strong id="stat-categories">—</strong><span>以服务端返回为准</span></article>
-        <article class="stat"><span class="stat-label">公开来源</span><strong id="stat-sources">—</strong><span>来源链接可核验</span></article>
+      <section class="stats" aria-label="真实数据库统计">
+        <article class="stat"><span class="stat-label">公开记录</span><strong id="stat-records">—</strong><span>来自当前 D1 API</span></article>
+        <article class="stat"><span class="stat-label">启用分类</span><strong id="stat-categories">—</strong><span>由管理员维护</span></article>
+        <article class="stat"><span class="stat-label">公开来源</span><strong id="stat-sources">—</strong><span>可打开原始链接核验</span></article>
       </section>
 
       <section id="offers" aria-labelledby="offers-title">
-        <div class="section-head"><div><h2 id="offers-title">公开信息</h2><p>内容来自服务端；优惠与资格可能变化，请以官方来源最新条款为准。</p></div><span class="checked">不代表你已符合资格</span></div>
+        <div class="section-head"><div><h2 id="offers-title">公开资源</h2><p>公开数据由数据库返回；资格、价格和条款可能变化，请以官方来源为准。</p></div><span class="checked">不代表你已符合资格</span></div>
         <div class="controls">
-          <label class="search"><span class="sr-only">本地搜索公开信息</span><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="搜索服务商、标题或关键词（仅本地筛选）" autocomplete="off"></label>
+          <label class="search"><span class="sr-only">本地搜索公开信息</span><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="搜索标题、服务商、条件或标签（仅本地筛选）" autocomplete="off"></label>
           <div id="filters" class="filters" role="group" aria-label="按类别筛选"></div>
         </div>
-        <div class="results-line"><span id="result-count" aria-live="polite">正在加载…</span><span>不上传搜索内容</span></div>
+        <div class="results-line"><span id="result-count" aria-live="polite">正在加载…</span><span>搜索内容不会上传</span></div>
         <div id="record-grid" class="grid" aria-live="polite"></div>
-        <div id="empty" class="empty" hidden>没有找到匹配的公开信息。</div>
+        <div id="empty" class="empty" hidden>没有找到匹配的公开资源。</div>
       </section>
 
-      <section class="safety" aria-labelledby="safety-title"><div class="safety-icon" aria-hidden="true">✓</div><div><h2 id="safety-title">隐私优先 · 只看公开信息</h2><p><strong>只允许公开资料，禁止输入个人信息。</strong>不要提交电话号码、SSN、ITIN、护照、银行卡号、OTP 或个人备注；自动过滤无法保证识别所有敏感内容。搜索仅在页面本地筛选，来源与条款请自行核验。</p></div></section>
+      <section class="safety" aria-labelledby="safety-title"><div class="safety-icon" aria-hidden="true">✓</div><div><h2 id="safety-title">隐私优先 · 只管理公开资料</h2><p><strong>禁止输入实际 SSN、ITIN、护照、银行账号、完整卡号、验证码、密码、电话号码或个人备注。</strong>自动拦截不能保证识别所有敏感内容。后台提交内容会公开展示，保存前请人工核验来源与条款。</p></div></section>
 
       <section class="admin-section" aria-labelledby="admin-title">
-        <div class="section-head"><div><h2 id="admin-title">管理员工具</h2><p>令牌只存于当前会话内存，刷新或关闭页面即丢失；不会写入存储或 URL。</p></div><button id="admin-toggle" class="button" type="button" aria-expanded="false" aria-controls="admin-panel">打开管理员界面</button></div>
+        <div class="section-head"><div><h2 id="admin-title">内容管理</h2><p>写入接口由服务端 Bearer 密钥鉴权；当前未配置生产管理员密钥。密钥仅留在页面内存，不会保存。</p></div><button id="admin-toggle" class="button" type="button" aria-expanded="false" aria-controls="admin-panel">打开管理工具</button></div>
         <div id="admin-panel" class="admin-panel" hidden>
-          <div class="notice notice-warning">保存后内容会公开展示。仅提交公开资料；不要输入真实手机号、SSN、ITIN、护照号码、银行卡号、OTP 或个人备注，自动过滤无法识别所有敏感信息。请求由服务端鉴权。</div>
-          <label>授权令牌（仅当前会话内存）<input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Bearer 令牌内容，不会保存"></label>
-          <div class="admin-grid">
-            <form id="record-form" class="panel-form"><h3 id="record-form-title">新增记录</h3><input id="record-id" type="hidden"><label>标题<input name="title" required></label><label>服务商<input name="provider" required></label><label>分类<select name="category_id" required><option value="">请选择分类</option></select></label><label>摘要<textarea name="summary" rows="3" required></textarea></label><label>金额/优惠说明<input name="amount" required></label><label>详细条件<textarea name="details" rows="4" required></textarea></label><label>来源链接（仅 http/https，无查询参数）<input name="source_url" type="url" inputmode="url" required></label><label>标签（逗号分隔）<input name="tags" placeholder="例如：新客户, 需资格"></label><label>核验日期<input name="verified_at" type="date" required></label><div class="form-actions"><button class="button" type="submit">保存记录</button><button id="record-reset" class="button button-muted" type="button">清空</button></div></form>
-            <form id="source-form" class="panel-form"><h3>新增来源</h3><label>来源名称<input name="name" required></label><label>来源链接（仅 http/https，无查询参数）<input name="url" type="url" required inputmode="url"></label><button class="button" type="submit">添加来源</button></form>
-          </div>
+          <div class="notice notice-warning">这是公开内容管理，不是私人空间。不要提交敏感身份信息、私人笔记或用户资料。归档为可恢复隐藏，不会物理删除数据。</div>
+          <label class="token-label">授权令牌（仅当前页面内存）<input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="管理员 Bearer 令牌"></label>
+          <div class="admin-load-row"><button id="admin-load" class="button" type="button">加载授权管理数据</button><span id="admin-data-status" class="status" role="status">尚未加载</span></div>
+
+          <section class="admin-block" aria-labelledby="record-form-title">
+            <h3 id="record-form-title">新增公开资源</h3>
+            <form id="record-form" class="panel-form record-form">
+              <input id="record-id" type="hidden">
+              <label>标题<input name="title" maxlength="240" required></label>
+              <label>服务商或机构<input name="provider" maxlength="160" required></label>
+              <label>分类<select name="category_id" required><option value="">请选择分类</option></select></label>
+              <label>中文摘要<textarea name="summary" rows="3" maxlength="2000" required></textarea></label>
+              <label>金额或价格说明<input name="amount" maxlength="500" required></label>
+              <label>申请条件与详情<textarea name="details" rows="4" maxlength="1000" required></textarea></label>
+              <label>来源链接（仅公开 http/https 链接）<input name="source_url" type="url" inputmode="url" required></label>
+              <label>标签（逗号分隔，最多 12 个）<input name="tags" maxlength="960" placeholder="例如：新客户, 需资格"></label>
+              <label>核验日期<input name="verified_at" type="date" required></label>
+              <div class="form-actions"><button class="button" type="submit">保存资源</button><button id="record-reset" class="button button-muted" type="button">重置表单</button></div>
+            </form>
+          </section>
+
+          <section class="admin-block" aria-labelledby="catalog-title">
+            <h3 id="catalog-title">分类与标签</h3>
+            <div class="admin-grid">
+              <form id="category-form" class="panel-form">
+                <input id="category-id" type="hidden">
+                <h4 id="category-form-title">新增分类</h4>
+                <label>分类名称<input name="name" maxlength="160" required></label>
+                <label>排序（数字越小越靠前）<input name="sort_order" type="number" min="0" max="100000" value="100" required></label>
+                <div class="form-actions"><button class="button" type="submit">保存分类</button><button class="button button-muted" type="reset">重置</button></div>
+              </form>
+              <form id="tag-form" class="panel-form">
+                <input id="tag-id" type="hidden">
+                <h4 id="tag-form-title">新增标签</h4>
+                <label>标签名称<input name="name" maxlength="80" required></label>
+                <label>排序（数字越小越靠前）<input name="sort_order" type="number" min="0" max="100000" value="100" required></label>
+                <div class="form-actions"><button class="button" type="submit">保存标签</button><button class="button button-muted" type="reset">重置</button></div>
+              </form>
+            </div>
+            <div class="admin-lists">
+              <div><h4>分类目录</h4><div id="category-admin-list" class="manage-list"><p class="muted">加载授权管理数据后显示。</p></div></div>
+              <div><h4>标签目录</h4><div id="tag-admin-list" class="manage-list"><p class="muted">加载授权管理数据后显示。</p></div></div>
+            </div>
+          </section>
+
+          <section class="admin-block" aria-labelledby="source-title">
+            <h3 id="source-title">信息来源</h3>
+            <form id="source-form" class="panel-form source-form">
+              <input id="source-id" type="hidden">
+              <h4 id="source-form-title">新增来源</h4>
+              <label>来源名称<input name="name" maxlength="160" required></label>
+              <label>来源网址<input name="url" type="url" inputmode="url" required></label>
+              <label>排序（数字越小越靠前）<input name="sort_order" type="number" min="0" max="100000" value="100" required></label>
+              <div class="form-actions"><button class="button" type="submit">保存来源</button><button id="source-reset" class="button button-muted" type="button">重置</button></div>
+            </form>
+            <div id="source-admin-list" class="manage-list"><p class="muted">加载授权管理数据后显示。</p></div>
+          </section>
+
+          <section class="admin-block" aria-labelledby="record-list-title">
+            <h3 id="record-list-title">已收录资源</h3>
+            <div id="record-admin-list" class="manage-list"><p class="muted">加载授权管理数据后显示。</p></div>
+          </section>
           <div id="admin-message" class="notice" role="status" hidden></div>
         </div>
       </section>
     </main>
-    <footer class="footer"><span>优惠雷达 · 美国公开信息索引</span><span>页面不是政府、银行或通信商官方站点。</span></footer>
+    <footer class="footer"><span>海外雷达 · Overseas Radar</span><span>第一阶段基础平台；自动采集与监控尚未实现。本站不是政府、银行或通信商官方站点。</span></footer>
   </div>
   <dialog id="record-dialog" aria-labelledby="dialog-title"><button id="dialog-close" class="dialog-close" type="button" aria-label="关闭详情">×</button><div id="dialog-content"></div></dialog>
 </body>

@@ -1,16 +1,24 @@
-# 优惠雷达 / 海外雷达：第一阶段开发分支
+# 海外雷达 / Overseas Radar — 第一阶段开发分支
 
-**此分支是本地可运行的纵向切片，不是生产就绪版本。不要直接合并到 `main` 或部署。** 现有生产 Worker、网站地址和 Cloudflare Workers Builds 均未因本分支改变。生产主分支仍以 GitHub `main` 为准，Workers Builds 监听 `main`，分支预览关闭。
+**这是开发分支上的本地可运行第一阶段，不是生产就绪版本。** 当前生产 Worker `us-offer-radar-1128`、网站地址 `https://us-offer-radar-1128.abyssinian-pulsar.workers.dev` 和 Cloudflare Workers Builds 均未改动；现有 Workers Builds 仍以 GitHub `main` 为准。本分支没有合并或部署。
 
-## 已实现与边界
+## 第一阶段已实现（本地验证范围）
 
-使用 Cloudflare Workers + D1 本地模拟器：数据表中的公开记录、分类和来源，7 条原页面信息及原始来源链接迁移，列表、分类筛选、浏览器本地搜索、详情、来源链接、管理员新增/编辑信息及新增来源。全部写入接口需要服务端 Bearer 鉴权，默认没有管理员密钥时写入口关闭。新增内容是公开内容，不是私人空间。
+- 将原网站的 7 条公开信息、7 个来源链接及 3 个分类纳入 D1 迁移；新迁移归一化标签关系，并增加来源/分类/标签排序及可恢复归档字段。
+- 建立公开资源页：从数据库读取真实统计、记录和来源；支持按分类筛选、多词本地搜索、详情查看和原始来源链接。数据库不可用时显示错误，不使用静态内容伪造结果。
+- 建立服务端鉴权的内容管理接口与页面：管理员可新增/编辑公开资源，维护分类、标签和来源，调整排序，并归档/恢复资源、分类、标签和来源。归档仅隐藏，不物理删除。
+- 所有管理写入均需强度格式合格的 Bearer 密钥；浏览器请求如带 Origin 则要求同源。默认没有管理员密钥，因此默认关闭写入。令牌只在当前页面内存使用，不进入 URL、localStorage 或 sessionStorage。
+- 请求体大小、字段、公开链接和敏感信息模式有有限校验；前端以文本节点渲染用户内容，避免把记录当 HTML 执行。阶段一只保存链接，不访问或抓取链接。
 
-仅做本地演示，不提供个人备注、收藏、搜索历史、附件、联网采集、监控、定时任务、AI、来源自动核验、历史版本、分类编辑、去重、删除、搜索服务、生产数据库或用户账户系统。后台来源仅支持新增与列出，暂不支持编辑/归档。尚未实现可信的分布式限流、细粒度权限、全面敏感信息拦截或生产备份/恢复，绝不可作为生产环境安全验收完成。验证日期只反映原网页记录的历史日期，不表示重新核实。
+### 尚未实现 / 未验证
 
-## 快速开始：只用本机
+自动搜索、网站监控、RSS/公开 API 采集、关键词订阅、定时任务、去重、来源自动核验、历史版本、运行日志、搜索引擎/互联网搜索、收藏、个人笔记、通知、AI 功能、PWA、多用户登录与权限角色都未实现；不属于本阶段完成范围。当前管理内容是公开信息，不是私密个人空间。
 
-依赖 Node.js 和 npm，所有命令在仓库根目录执行。`wrangler.local.toml` 的数据库 ID 是无效占位符，仅供本地模拟，**禁止用这个配置文件执行真正部署或任何 `--remote` 操作**。
+本分支只有本地 D1 模拟数据库，没有生产 D1 绑定；没有远端数据迁移、远端备份恢复演练、生产管理员密钥、可靠的分布式限流或完整生产安全评估。没有核实 Cloudflare 账户权限、套餐、用量或账单，因此不能声称已完成云端部署条件检查。当前 Git 基线和原 7 条页面内容可用于开发回滚；这不等于已备份 Cloudflare Worker 或任何远端存储。
+
+## 本地开发
+
+依赖 Node.js 和 npm。以下操作只使用本机 Wrangler 模拟器；`wrangler.local.toml` 中的 D1 ID 是占位符，禁止用该配置执行真实部署或 `--remote` 操作。
 
 ```sh
 npm ci
@@ -19,38 +27,55 @@ npm run phase1:migrate:local
 npm run phase1:dev:local
 ```
 
-命令将 D1 模拟数据保存在被 Git 忽略的 `.wrangler/phase1-local`；访问 Wrangler 输出的本地地址。默认未设置 `ADMIN_TOKEN`，因此写入会被拒绝。若需要在本机测试写入，使用一个仅用于本地、公开的虚构测试值启动（不要将任何真实密钥填入命令或 Git）：
+访问 Wrangler 输出的 localhost 地址。模拟 D1 数据保存在被 Git 忽略的 `.wrangler/phase1-local`。默认没有 `ADMIN_TOKEN`，写入会被拒绝。如需本地测试管理写入，可在**隔离的本地模拟器**中设置虚构测试值（不要把真实密钥放入命令、源码或 Git）：
 
 ```sh
 npx wrangler dev --local --ip 127.0.0.1 --port 8787 --persist-to .wrangler/phase1-local -c wrangler.local.toml --var ADMIN_TOKEN:test-only-token-abcdefghijklmnopqrstuvwxyz-0123456789
 ```
 
-在另一终端测试本地写入（会在本地数据库增加合成测试记录和来源，绝不可用于生产）：
+在另一个终端运行真实本地 D1 API 集成测试。它只写入合成公开测试数据，不能对生产地址运行：
 
 ```sh
 TEST_ADMIN_TOKEN=test-only-token-abcdefghijklmnopqrstuvwxyz-0123456789 node tests/local-integration.mjs
-npm run phase1:dry-run
 ```
 
-`phase1:dry-run` 只检查打包，不上传，也不是生产部署或云端资源测试。原有 `wrangler.toml` 仍是当前生产静态站点配置；生产 Workers Builds 设置未改，原本的 `npm run deploy` 是真实部署命令，未经所有者批准不要运行。勿因本地切片存在就将分支合并到 `main`，否则静态资源可能替换生产页面。
+移动端回归使用本机 Chromium 的 320px 和 375px 移动视口模拟：
 
-移动端回归测试可选运行 `TEST_ADMIN_TOKEN=test-only-token-abcdefghijklmnopqrstuvwxyz-0123456789 python3 tests/mobile-smoke.py`，需要 Python Playwright 和本机 Chromium（默认 `/usr/bin/chromium`，可通过 `CHROMIUM_PATH` 指定）。该脚本会编辑本地测试数据库中的合成记录，**不要对真实数据运行**；测试地址只能是 `127.0.0.1`，可通过 `TEST_LOCAL_PORT` 为集成测试和移动端测试指定隔离服务器端口。移动端自动测试覆盖 320px、375px Chromium 模拟视口，并非真实手机或其他浏览器兼容性验收。
+```sh
+TEST_ADMIN_TOKEN=test-only-token-abcdefghijklmnopqrstuvwxyz-0123456789 python3 tests/mobile-smoke.py
+```
+
+这是浏览器视口模拟，不等同于实体 iPhone、Safari 或其他设备/浏览器的兼容性认证。测试会在本地 D1 中增加合成资源、分类、标签和来源，不要对真实数据运行。
 
 ## 数据与 API
 
-迁移按序为 `migrations/0001_schema.sql`（分类、来源、记录和索引）及 `migrations/0002_seed.sql`（原始 3 分类、7 来源、7 记录），迁移不会联网核验。来源 URL 禁止用户名、端口、IP 字面量、本地/内部域、查询串和片段；本阶段只保存链接，**不抓取链接**，不能把当前校验当成未来网络抓取的 SSRF 防线，若未来引入抓取需单独处理 DNS、重定向及网络隔离。
+迁移按序执行：`0001_schema.sql` 建立分类、来源和资源表；`0002_seed.sql` 导入原有 3 类、7 来源和 7 条公开记录；`0003_manage_catalog.sql` 增加可归档记录、可排序来源和归一化标签目录，并回填既有标签关联。迁移不会联网核验来源内容。种子记录中的核验日期沿用既有页面数据，不表示本轮开发重新核验；目前没有自动来源核验。
 
-- `GET /api/categories`、`GET /api/records`、`GET /api/records/:id`、`GET /api/sources`：公开只读。
-- `POST /api/records`、`PUT /api/records/:id`、`POST /api/sources`：需 `Authorization: Bearer` 管理员密钥；存在 Origin 时必须与服务端地址严格相同；无 Origin 的非浏览器客户端仍必须通过 Bearer 鉴权。密钥缺失、长度不足或字符不符合要求时禁止写入；代码无法检测实际熵，生产必须单独配置高熵密钥。记录字段为 `title`, `provider`, `category_id`, `summary`, `amount`, `details`, `source_url`, `tags`（字符串数组）, `verified_at`（日期）。来源字段为 `name`, `url`。未开放其他写入方法。
-- 搜索在当前页面中进行，不提交或记录搜索词；没有历史或个人备注表。管理令牌仅存放在当前页面内存，刷新/关闭丢失。应用代码不主动记录令牌或请求体；上线前仍应检查平台日志配置。
-- 用户不得输入实际 SSN、ITIN、护照、电话号码、卡号、银行账户、验证码、密码或任何个人资料。后端仅提供有限格式拦截（含部分护照、分隔的号码和编码链接），既可能漏报，也可能误拦公开内容；数据一经保存即公开，并无审核队列，也不会重新检查现有数据库。请在提交前人工审核每条内容，自动过滤绝不能保证隐私安全。
+公开只读接口：
 
-## 管理员密钥配置原则
+- `GET /api/categories`、`GET /api/tags`、`GET /api/sources`：只返回未归档目录。
+- `GET /api/records`、`GET /api/records/:id`：只返回未归档资源及分类、标签和原始来源链接。
+- 搜索仅对当前已加载的公开数据库记录在浏览器内筛选，不上传、不记录关键词，也不是互联网搜索。
 
-当前只使用公开的虚构本地测试令牌。日后若获准上线，应由所有者使用可信的密码管理器生成不少于 32 个随机字节、符合 `[A-Za-z0-9_-]` 格式的独立密钥，并通过 Cloudflare 的安全 Secrets 交互方式注入正确的 Worker；不要把真实密钥放进代码、Git、静态文件、命令行参数、日志或聊天，也不要复用测试令牌。保存前核对目标 Worker 和单一 Workers Builds 流程；密钥泄漏应立即禁用写入并轮换，同时检查潜在公开内容和日志。密钥的实际生成、注入、轮换及访问/日志策略目前都未配置或验证，执行这些生产操作需要所有者另行批准。
+鉴权管理接口：
 
-## 备份、回滚和上线门槛
+- `GET /api/admin/records|categories|tags|sources`：读取包括已归档条目的管理列表。
+- `POST /api/records`、`PUT /api/records/:id`：新增或编辑资源。
+- `POST /api/admin/records/:id/archive`：JSON `{ "archived": true|false }`，归档或恢复资源。
+- `POST /api/admin/categories`、`PUT /api/admin/categories/:id`：新增、改名、排序、归档或恢复分类。
+- `POST /api/admin/tags`、`PUT /api/admin/tags/:id`：新增、改名、排序、归档或恢复标签。保存资源时也可创建新标签。
+- `POST /api/sources`、`PUT /api/admin/sources/:id`：新增、编辑、排序、归档或恢复来源。
 
-修改前应核实最新 `main` 并备份当前生产源码、Worker 配置和所有相关存储。当前阶段备份了基线 Git 历史和公开首页，未操作既有远端数据。若将来存在 D1/KV/R2 数据，先盘点并备份、验证恢复方案，绝不覆盖或删除未备份的数据。Cloudflare Free D1 官方限额以实际账户和 [官方定价](https://developers.cloudflare.com/d1/platform/pricing/) 为准。
+管理请求使用 `Authorization: Bearer <token>`；创建/更新均采用参数化 SQL，接口不提供物理删除。分类或标签目录归档不会删除关联资源或历史数据。来源 URL 校验拒绝凭据、端口、查询串、片段、IP 字面量与本机/内部域名；本阶段不请求这些 URL。未来如增加抓取，必须另做 DNS、重定向、网络隔离及 robots/条款合规防护，当前校验不是 SSRF 防护。
 
-上线前至少：确认账户实际套餐、使用量与费用；在授权范围内创建单独 D1 并验证迁移、备份恢复；补齐限流、防滥用、敏感数据审查及安全评估；由所有者通过安全 Secrets 方式配置单独的高熵管理员密钥，不写仓库/公开资源；完善测试和现有 Workers Builds 的单一部署门禁；完成移动端、故障及回滚演练；所有者明确确认后才考虑合并、修改 Worker 或部署。当前分支无生产 D1 UUID，禁止把本地占位 ID 当成真实绑定。
+## 隐私与安全边界
+
+不得输入或保存真实 SSN、ITIN 号码、护照号码、银行账号、完整银行卡号、验证码、密码、电话号码或个人备注。自动模式拦截只能有限识别，既可能漏报也可能误拦，不能替代人工检查；成功写入的内容会公开展示。不要将管理密钥配置到前端、Git、命令行日志或公开资源。
+
+当前是单一共享 Bearer 密钥的基础管理方式，不是用户账户、角色管理或真正的私密后台；生产密钥目前未配置。没有可靠的跨实例限流/配额，尚未完成生产环境日志策略、备份恢复和安全评估。后续功能上线前必须重新评估这些风险。
+
+## 构建、部署与费用
+
+`npm run phase1:dry-run` 使用本地配置检查打包，不上传 Worker；它不是生产部署验证。`npm run deploy` 是真实 Cloudflare 部署命令，本分支禁止未经所有者明确批准运行。不得合并到 `main`，因为生产 Workers Builds 会从 `main` 构建，可能替换当前静态页面。
+
+本次开发与验收只运行本地工具，没有创建云端资源或调用收费 API；因此本地工作未产生新的 Cloudflare 资源费用。Cloudflare 账户原有费用、计划与使用量未读取，无法核实或估算其账单。生产部署前还需要由所有者确认账户权限/成本，创建并备份目标 D1，验证迁移与恢复，安全注入管理员密钥，并保留现有 Workers Builds 作为唯一部署流程。
