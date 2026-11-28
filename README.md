@@ -96,3 +96,7 @@ TEST_ADMIN_TOKEN=test-only-token-abcdefghijklmnopqrstuvwxyz-0123456789 python3 t
 ## V0.7.1 统一工作区外观
 
 五个页面共用 workspace.css / workspace.js：中性色、桌面侧栏、手机折叠菜单、统一三态外观切换、首页搜索入口、子页功能跳转。仅在本地浏览器保存 `overseas-radar-theme` 外观偏好，管理员密钥、私人资料和搜索内容不通过该脚本持久化。保持原 API、数据表、Cloudflare 绑定和原有表单 ID。使用 ChatGPT 视觉风格作为参考，不是 ChatGPT 官方产品。
+
+## V0.8 消息中心
+
+`/notifications.html` 使用统一工作区样式及原 ADMIN_TOKEN，消息、通知规则、运行/发送记录存储在 PRIVATE_DB，迁移 `private-migrations/0002_notifications.sql`。原 Cron 每小时 17 分运行，先完成采集/搜索/链接检查再生成通知；使用唯一事件键去重。新增/变更扫描最近七天（每轮最多 500 条候选、100 条版本），到期提醒仅依据管理员填写的有效期（1–30 天），来源异常按日去重。日报统计前一北京时间自然日，周一生成前一自然周周报（08:17 后首次成功执行）。日报为真实计数，不是 AI 摘要。消息显示最近200条。标题关键词/分类筛选仅影响新增与修改通知。外部推送默认关闭：Telegram 需 TELEGRAM_BOT_TOKEN、TELEGRAM_CHAT_ID；Resend 需 RESEND_API_KEY、NOTIFY_EMAIL_FROM、NOTIFY_EMAIL_TO（已验证发件域/可用发件地址及收件地址）。在运行时 Secret 中配置后由管理员主动启用；外部只发送固定提醒及站内链接，不含私人笔记、搜索、关键词或情报正文。每渠道每天至多一次，不自动重试未确认请求，服务商接收不等于最终送达。未创建外部账户、未绑定真实凭据、未开通收费服务。当前未实现浏览器 Web Push 或通知历史分页。
