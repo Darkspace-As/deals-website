@@ -18,10 +18,10 @@
     </header>
     <main>
       <section class="hero" aria-labelledby="hero-title">
-        <div class="eyebrow">OVERSEAS RADAR · PHASE ONE</div>
+        <div class="eyebrow">OVERSEAS RADAR · PHASE TWO</div>
         <h1 id="hero-title">海外资源，<br>从可靠来源开始。</h1>
-        <p>以美国公开信息为起点，保留原始来源，支持本地检索与授权管理。当前阶段不做自动抓取，不替你申请服务，也不保存个人身份资料。</p>
-        <a class="button button-light" href="#offers">浏览公开资源 <span aria-hidden="true">↓</span></a>
+        <p>以美国公开信息为起点，保留原始来源，支持本地检索与授权管理。官方信息采集与待审核情报独立管理，不替你申请服务，也不保存个人身份资料。</p>
+        <a class="button button-light" href="#offers">浏览公开资源 <span aria-hidden="true">↓</span></a> <a class="button button-light" href="/radar.html">情报采集中心</a>
       </section>
 
       <div id="global-error" class="notice notice-error" role="alert" hidden></div>
@@ -45,7 +45,7 @@
       <section class="safety" aria-labelledby="safety-title"><div class="safety-icon" aria-hidden="true">✓</div><div><h2 id="safety-title">隐私优先 · 只管理公开资料</h2><p><strong>禁止输入实际 SSN、ITIN、护照、银行账号、完整卡号、验证码、密码、电话号码或个人备注。</strong>自动拦截不能保证识别所有敏感内容。后台提交内容会公开展示，保存前请人工核验来源与条款。</p></div></section>
 
       <section class="admin-section" aria-labelledby="admin-title">
-        <div class="section-head"><div><h2 id="admin-title">内容管理</h2><p>写入接口由服务端 Bearer 密钥鉴权；当前未配置生产管理员密钥。密钥仅留在页面内存，不会保存。</p></div><button id="admin-toggle" class="button" type="button" aria-expanded="false" aria-controls="admin-panel">打开管理工具</button></div>
+        <div class="section-head"><div><h2 id="admin-title">内容管理</h2><p>写入接口由服务端 Bearer 密钥鉴权；需要设置生产管理员密钥后才能使用。密钥仅留在页面内存，不会保存。</p></div><button id="admin-toggle" class="button" type="button" aria-expanded="false" aria-controls="admin-panel">打开管理工具</button></div>
         <div id="admin-panel" class="admin-panel" hidden>
           <div class="notice notice-warning">这是公开内容管理，不是私人空间。不要提交敏感身份信息、私人笔记或用户资料。归档为可恢复隐藏，不会物理删除数据。</div>
           <label class="token-label">授权令牌（仅当前页面内存）<input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="管理员 Bearer 令牌"></label>

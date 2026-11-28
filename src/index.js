@@ -1,3 +1,4 @@
+import {runRadar,radarApi} from "./radar.js";
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
   "cache-control": "no-store",
@@ -322,8 +323,10 @@ async function handleApi(request, env) {
 }
 
 export default {
+  async scheduled(_event, env, ctx) { ctx.waitUntil(runRadar(env.DB)); },
   async fetch(request, env) {
     try {
+      if (/^\/api\/admin\/radar(?:\/|$)/.test(new URL(request.url).pathname)) return await radarApi(request, env, {authorized,json,error,readBody});
       if (new URL(request.url).pathname.startsWith("/api/")) return await handleApi(request, env);
       return env.ASSETS?.fetch(request) || error(404, "not_found");
     } catch { return error(500, "internal_error"); }
