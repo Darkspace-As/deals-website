@@ -48,11 +48,11 @@ async function report(db,p){
 export async function runNotifications(env,now=Date.now(),fetcher=fetch,jobResults=[]){
  const db=env.PRIVATE_DB,pub=env.DB;if(!db||!pub)throw Error('database_unavailable');
  const s=await db.prepare('SELECT * FROM notification_settings WHERE id=1').first(),p=periods(now),since=sqlTime(now-7*DAY);
- let count=0;
- const add=async(key,kind,title,body)=>{count+=await insert(db,key,kind,title,body);};
+ let count=0;const pending=[];
+ const add=async(key,kind,title,body)=>{pending.push([key,kind,title,body]);};
  try{
   if(s.new_items){
-   const q=await pub.prepare("SELECT 'radar:'||id AS key,title,url,'' AS category FROM radar_items WHERE detected_at>=? AND status<>'dismissed' UNION ALL SELECT 'discovery:'||d.id,d.title,d.url,coalesce((SELECT group_concat(k.category) FROM discovery_matches m JOIN discovery_keywords k ON k.id=m.keyword_id WHERE m.document_id=d.id),'') FROM discovery_documents d WHERE d.detected_at>=? AND d.status<>'dismissed' ORDER BY key LIMIT 500").bind(since,since).all();
+   const q=await pub.prepare("SELECT 'radar:'||id AS key,title,url,'' AS category FROM radar_items WHERE detected_at>=? AND status<>'dismissed' UNION ALL SELECT 'discovery:'||d.id,d.title,d.url,coalesce((SELECT group_concat(k.category) FROM discovery_matches m JOIN discovery_keywords k ON k.id=m.keyword_id WHERE m.document_id=d.id),'') FROM discovery_documents d WHERE d.detected_at>=? AND d.status<>'dismissed' ORDER BY key LIMIT 300").bind(since,since).all();
    for(const row of q.results)if(matches(s,row.title,row.category))await add(row.key,'new',row.title,'发现候选情报，待人工核验。\n来源：'+row.url);
   }
   if(s.changes){
@@ -61,7 +61,7 @@ export async function runNotifications(env,now=Date.now(),fetcher=fetch,jobResul
   }
   if(s.expiry){
    const until=fmt(Date.parse(p.today+'T00:00:00Z')+s.expiry_days*DAY);
-   const q=await pub.prepare("SELECT id,title,expires_at FROM records WHERE archived_at IS NULL AND expires_at IS NOT NULL AND expires_at BETWEEN ? AND ? ORDER BY expires_at LIMIT 300").bind(p.today,until).all();
+   const q=await pub.prepare("SELECT id,title,expires_at FROM records WHERE archived_at IS NULL AND expires_at IS NOT NULL AND expires_at BETWEEN ? AND ? ORDER BY expires_at LIMIT 100").bind(p.today,until).all();
    for(const r of q.results)await add('expiry:'+r.id+':'+r.expires_at,'expiry',r.title,'有效期至 '+r.expires_at+'（请核实官方条款）。');
   }
   if(s.health){
@@ -73,6 +73,12 @@ export async function runNotifications(env,now=Date.now(),fetcher=fetch,jobResul
   }
   if(s.daily&&p.hour>=8){const key='daily:'+p.daily.key;if(!await db.prepare('SELECT id FROM notifications WHERE event_key=?').bind(key).first())await add(key,'daily',p.daily.key+' 情报日报',await report(pub,p.daily));}
   if(s.weekly&&p.weekday===1&&p.hour>=8){const key='weekly:'+p.weekly.key;if(!await db.prepare('SELECT id FROM notifications WHERE event_key=?').bind(key).first())await add(key,'weekly',p.weekly.key+' 起一周情报周报',await report(pub,p.weekly));}
+  // Each row has four parameters; 25 rows fit D1's 100-parameter limit.
+  for(let i=0;i<pending.length;i+=25){
+   const part=pending.slice(i,i+25);
+   const r=await db.prepare('INSERT OR IGNORE INTO notifications(event_key,kind,title,body) VALUES '+part.map(()=>'(?,?,?,?)').join(',')).bind(...part.flat()).run();
+   count+=r.meta?.changes||0;
+  }
   // At most one external notice per local day/channel. Explicit opt-in, no historical replay or automatic duplicate retry.
   if(count>0)for(const channel of channels)if(s[channel]&&configured(env,channel)){
    const key='push:'+p.today;
@@ -82,6 +88,11 @@ export async function runNotifications(env,now=Date.now(),fetcher=fetch,jobResul
   await db.prepare("INSERT INTO notification_runs(outcome,new_count) VALUES ('ok',?)").bind(count).run();
   return {count};
  }catch{await db.prepare("INSERT INTO notification_runs(outcome,new_count) VALUES ('error',?)").bind(count).run();throw Error('notification_run_failed');}
+}
+export async function recordScheduledFailure(env,job,now=Date.now()){
+ if(!env.PRIVATE_DB)return;
+ const s=await env.PRIVATE_DB.prepare('SELECT health FROM notification_settings WHERE id=1').first();
+ if(s?.health)await insert(env.PRIVATE_DB,'job:'+job+':'+periods(now).today,'health',({radar:'监控任务',discovery:'搜索任务',quality:'链接检查',notifications:'通知任务'})[job]||'定时任务','定时任务异常退出，请查看 Cloudflare 日志。');
 }
 export async function notificationApi(request,env,{authorized,json,error,readBody,containsSensitiveData}){
  if(!await authorized(request,env))return error(env.ADMIN_TOKEN?401:403,env.ADMIN_TOKEN?'unauthorized':'admin_not_configured');

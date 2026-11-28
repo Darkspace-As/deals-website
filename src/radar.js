@@ -69,9 +69,9 @@ export async function runRadar(db,fetcher=fetch,now=Math.floor(Date.now()/1000))
     if(source.last_hash&&source.last_hash!==hash)items=[{title:source.name+'：页面内容发生变化，待人工核验',url:source.url,fingerprint:hash}];
    }
    let count=0;
-   for(const item of items){
-    const r=await db.prepare('INSERT OR IGNORE INTO radar_items(id,source_id,title,url,fingerprint) VALUES (?,?,?,?,?)').bind(crypto.randomUUID(),source.id,item.title,item.url,item.fingerprint).run();
-    count+=r.meta?.changes||0;
+   if(items.length){
+    const r=await db.prepare('INSERT OR IGNORE INTO radar_items(id,source_id,title,url,fingerprint) VALUES '+items.map(()=>'(?,?,?,?,?)').join(',')).bind(...items.flatMap(item=>[crypto.randomUUID(),source.id,item.title,item.url,item.fingerprint])).run();
+    count=r.meta?.changes||0;
    }
    await db.batch([db.prepare('UPDATE radar_sources SET last_hash=?,last_checked=CURRENT_TIMESTAMP,failures=0 WHERE id=?').bind(hash,source.id),db.prepare("INSERT INTO radar_runs(source_id,outcome,item_count) VALUES (?,'ok',?)").bind(source.id,count)]);
    report.push({id:source.id,outcome:'ok',count});

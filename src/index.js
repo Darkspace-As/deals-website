@@ -1,4 +1,4 @@
-import {runNotifications,notificationApi} from "./notifications.js";
+import {runNotifications,notificationApi,recordScheduledFailure} from "./notifications.js";
 import {personalApi} from "./personal.js";
 import {runQuality,qualityApi,effectiveStatus} from "./quality.js";
 import {runDiscovery,discoveryApi} from "./discovery.js";
@@ -327,7 +327,11 @@ async function handleApi(request, env) {
 }
 
 export default {
-  async scheduled(_event, env, ctx) { ctx.waitUntil(Promise.allSettled([runRadar(env.DB),runDiscovery(env.DB),runQuality(env.DB)]).then(results=>runNotifications(env,Date.now(),fetch,results))); },
+  async scheduled(event, env, ctx) {
+    const jobs={"7 * * * *":["radar",()=>runRadar(env.DB)],"17 * * * *":["notifications",()=>runNotifications(env)],"27 * * * *":["discovery",()=>runDiscovery(env.DB)],"37 * * * *":["quality",()=>runQuality(env.DB)]};
+    const job=jobs[event.cron];if(!job)return;
+    ctx.waitUntil(Promise.resolve().then(job[1]).catch(async()=>{try{await recordScheduledFailure(env,job[0]);}catch{}throw Error('scheduled_job_failed');}));
+  },
   async fetch(request, env) {
     try {
       if (/^\/api\/admin\/notifications(?:\/|$)/.test(new URL(request.url).pathname)) return await notificationApi(request, env, {authorized,json,error,readBody,containsSensitiveData});
