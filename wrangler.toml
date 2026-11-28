@@ -15,5 +15,11 @@ database_name = "overseas-radar-db"
 database_id = "e23141a6-dd24-449e-abbb-658710e96a72"
 migrations_dir = "migrations"
 
+[[d1_databases]]
+binding = "PRIVATE_DB"
+database_name = "overseas-radar-private"
+database_id = "d971051f-469e-4783-9f36-66f9174982b9"
+migrations_dir = "private-migrations"
+
 [triggers]
 crons = ["17 * * * *"]
