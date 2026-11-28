@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Cloudflare Wrangler local state and secrets
+.wrangler/
+.dev.vars
+.dev.vars.*
+
+# Local environment files (allow explicitly documented templates)
+.env
+.env.*
+!.env.example
+
+# Build/test output
+coverage/
+dist/
+build/
+*.log
+npm-debug.log*
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
