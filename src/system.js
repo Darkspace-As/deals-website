@@ -13,15 +13,15 @@ export async function runLogged(env,name,fn){
  const r=await db.prepare("INSERT INTO system_jobs(job,last_started,outcome,executions) VALUES (?,CURRENT_TIMESTAMP,'running',1) ON CONFLICT(job) DO UPDATE SET last_started=CURRENT_TIMESTAMP,last_finished=NULL,outcome='running',executions=executions+1 WHERE outcome<>'running' OR last_started<datetime('now','-10 minutes')").bind(name).run();
  if(!r.meta?.changes)return {outcome:'already_running'};
  try{
-  const result=await fn();const partial=Array.isArray(result)?result.some(x=>!['ok','no_due'].includes(x.outcome||x.status||'ok')):result?.content?.outcome==='fetch_failed'||result?.report?.outcome==='failed';
+  const result=await fn();const partial=Array.isArray(result)?result.some(x=>!['ok','no_due','reachable','unsupported'].includes(x.outcome||x.status||'ok')):result?.content?.outcome==='fetch_failed'||result?.report?.outcome==='failed';
   await db.prepare("UPDATE system_jobs SET last_finished=CURRENT_TIMESTAMP,outcome=? WHERE job=?").bind(partial?'check_results':'ok',name).run();return {outcome:partial?'check_results':'ok',result};
  }catch(e){await db.prepare("UPDATE system_jobs SET last_finished=CURRENT_TIMESTAMP,outcome='error' WHERE job=?").bind(name).run();throw e;}
 }
 export function backupTables(scope){return scope==='public'?PUB:scope==='private'?PRIV:null;}
 export async function backupPage(db,scope,table,after){
  if(!backupTables(scope)?.includes(table)||!Number.isSafeInteger(after)||after<0)throw Error('invalid_backup');
- const rows=(await db.prepare('SELECT rowid AS backup_rowid,* FROM "'+table+'" WHERE rowid>? ORDER BY rowid LIMIT 51').bind(after).all()).results;
- const more=rows.length>50,items=rows.slice(0,50),cursor=more?items[items.length-1].backup_rowid:null;
+ const rows=(await db.prepare('SELECT rowid AS backup_rowid,* FROM "'+table+'" WHERE rowid>? ORDER BY rowid LIMIT '+(table==='intel_content'?11:51)).bind(after).all()).results;
+ const limit=table==='intel_content'?10:50,more=rows.length>limit,items=rows.slice(0,limit),cursor=more?items[items.length-1].backup_rowid:null;
  return {table,rows:items.map(({backup_rowid,...r})=>r),next:cursor};
 }
 function safeResult(x){
@@ -60,7 +60,7 @@ export async function systemApi(request,env,{authorized,json,error,readBody,cont
  let b;try{b=await readBody(request);}catch{return error(400,'invalid_body');}
  if(!b||typeof b!=='object'||Array.isArray(b))return error(400,'invalid_field');
  if(method==='POST'&&p===base+'/run'&&Object.keys(b).length===1){
-  const all=jobs(env,containsSensitiveData);if(!Object.hasOwn(all,b.job))return error(400,'invalid_job');
+  const all=jobs(env,containsSensitiveData);if(typeof b.job!=='string'||!Object.hasOwn(all,b.job))return error(400,'invalid_job');
   try{return json(await runLogged(env,b.job,all[b.job]));}catch{return error(502,'job_failed');}
  }
  if(method==='PUT'&&p===base+'/settings'&&Object.keys(b).length===1&&typeof b.auto_ai==='boolean'){
