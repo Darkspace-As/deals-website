@@ -262,10 +262,6 @@
       document.querySelectorAll('.filter').forEach((item) => { const active = item === button; item.classList.toggle('active', active); item.setAttribute('aria-pressed', String(active)); });
       renderRecords();
     });
-    $('#theme-toggle').addEventListener('click', () => {
-      const dark = document.documentElement.dataset.theme !== 'dark';
-      document.documentElement.dataset.theme = dark ? 'dark' : 'light'; $('#theme-toggle').textContent = dark ? '浅色' : '深色';
-    });
     $('#dialog-close').addEventListener('click', () => $('#record-dialog').close());
     $('#record-dialog').addEventListener('click', (event) => { if (event.target === $('#record-dialog')) $('#record-dialog').close(); });
     $('#admin-toggle').addEventListener('click', () => {
