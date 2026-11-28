@@ -9,13 +9,13 @@ function cleanRow(r,blocked){
  const o={};for(const k of ['kind','id','title','provider','category','summary','amount','details','url','verified_at','review_status','expires_at','published','snapshot','created_at','body','content_kind','truncated']){
   if(r[k]==null)continue;
   const v=String(r[k]);if(blocked(v))continue;o[k]=v.slice(0,k==='body'?2500:k==='snapshot'?1300:k==='details'?650:k==='summary'?500:300);
- }return o;
+ }if(typeof r.body==='string'&&r.body.length>2500)o.truncated='1';return o;
 }
 async function catalog(db){
  const [r,a,d]=await Promise.all([
  db.prepare("SELECT 'record' kind,r.id,r.title,r.provider,c.name category,r.summary,r.amount,r.details,r.source_url url,r.verified_at,r.review_status,r.expires_at FROM records r JOIN categories c ON c.id=r.category_id WHERE r.archived_at IS NULL ORDER BY r.sort_order LIMIT 300").all(),
  db.prepare("SELECT 'radar' kind,id,title,url,detected_at created_at FROM radar_items WHERE status<>'dismissed' ORDER BY detected_at DESC LIMIT 100").all(),
- db.prepare("SELECT 'discovery' kind,d.id,d.title,d.url,d.published,d.detected_at created_at,ic.body,ic.content_kind,ic.truncated,coalesce((SELECT group_concat(DISTINCT k.category) FROM discovery_matches m JOIN discovery_keywords k ON k.id=m.keyword_id WHERE m.document_id=d.id),'') category FROM discovery_documents d LEFT JOIN intel_content ic ON ic.document_id=d.id WHERE d.status<>'dismissed' ORDER BY detected_at DESC LIMIT 100").all()]);
+ db.prepare("SELECT 'discovery' kind,d.id,d.title,d.url,d.published,d.detected_at created_at,substr(ic.body,1,2501) body,ic.content_kind,ic.truncated,coalesce((SELECT group_concat(DISTINCT k.category) FROM discovery_matches m JOIN discovery_keywords k ON k.id=m.keyword_id WHERE m.document_id=d.id),'') category FROM discovery_documents d LEFT JOIN intel_content ic ON ic.document_id=d.id WHERE d.status<>'dismissed' ORDER BY detected_at DESC LIMIT 100").all()]);
  return [...r.results,...a.results,...d.results];
 }
 export function selectSources(rows,query,selection,mode){
