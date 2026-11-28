@@ -1,0 +1,57 @@
+# 开发日志 / Changelog
+
+本文件按版本维护简明开发记录。完整原始开发说明原样归档于 [development-history.md](development-history.md)，历史描述反映当时状态，并非当前配置指引。
+
+## V1.0 RC1 — 正式版候选
+
+- 更换已停用的 AI 模型为 Gemma 4；真实 REST 翻译测试成功。
+- 新增系统中心、商业优惠监控来源、政策正文/摘要提取、可选 AI 日报、Brave Search 适配器及分页 JSON 备份。
+- 新增第五项定时任务，统一八个页面导航；公开数据库迁移至 0008，私人数据库保留。
+- Cloudflare 构建 64 项测试通过，正式流量 100%；首页与系统中心浏览器加载、公开 API、未授权拒绝及两个数据库完整性检查通过。
+- 仍待验收：新增来源及正文的实际采集、消息和新定时任务持续运行、授权浏览器全流程、iPhone PWA、真实外部搜索/推送、长期独立备份及完整安全审计。
+- 代码：[PR #10](https://github.com/Darkspace-As/deals-website/pull/10)。
+
+## V0.9 — AI 与 PWA
+
+- AI 资料问答、翻译、摘要、分类、对比和疑似重复建议；每 UTC 日最多 5 次。
+- 新增 PWA manifest、应用图标、安全离线提示和 AI 工作区。
+- 57 项测试通过；旧模型已在 RC1 替换。
+- [PR #9](https://github.com/Darkspace-As/deals-website/pull/9)
+
+## V0.8 / V0.8.1 — 消息与任务稳定性
+
+- 站内消息、到期提醒、日报周报、采集异常及可选 Telegram / Resend。
+- 四项独立 Cron、批量 RSS 和通知写入；52 项测试通过。
+- [PR #7](https://github.com/Darkspace-As/deals-website/pull/7) · [PR #8](https://github.com/Darkspace-As/deals-website/pull/8)
+
+## V0.7 / V0.7.1 — 私人资源库与统一界面
+
+- 独立私人 D1、收藏夹、笔记、追踪、比较、搜索历史、Markdown 导出。
+- 全站 ChatGPT 风格中性色、深浅色、响应式侧栏及移动菜单。
+- 47 项测试通过。
+- [PR #5](https://github.com/Darkspace-As/deals-website/pull/5) · [PR #6](https://github.com/Darkspace-As/deals-website/pull/6)
+
+## V0.6 — 信息质量
+
+- 有效期、链接检查、人工核验、历史快照、候选发布及来源证据。
+- 41 项测试通过。[PR #4](https://github.com/Darkspace-As/deals-website/pull/4)
+
+## V0.5 — 主动发现
+
+- Federal Register 搜索、关键词订阅、文档去重与审核。
+- 36 项测试通过。[PR #3](https://github.com/Darkspace-As/deals-website/pull/3)
+
+## V0.4 — 自动监控
+
+- RSS、固定来源网页指纹、失败退避、审核队列与运行日志。
+- 32 项测试通过。[PR #2](https://github.com/Darkspace-As/deals-website/pull/2)
+
+## V0.1–V0.3 — 项目基础
+
+- 接管原 Worker，建立 D1 资源数据库、公开查询及管理员维护接口。
+- 26 项测试通过。[PR #1](https://github.com/Darkspace-As/deals-website/pull/1)
+
+## 文档改版
+
+- 根目录 README 改为项目展示与使用入口，原始开发记录不删除、不改写。
+- 新版本开发记录优先更新本文件；复杂技术说明放在 docs/ 内。
