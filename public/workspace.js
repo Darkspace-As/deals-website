@@ -14,3 +14,5 @@
  const panel=document.getElementById('panel'),jumps=document.getElementById('workspace-jumps');
  if(panel&&jumps){const sync=()=>{jumps.hidden=panel.hidden;document.querySelector('.workspace-auth')?.classList.toggle('is-connected',!panel.hidden);};sync();new MutationObserver(sync).observe(panel,{attributes:true,attributeFilter:['hidden']});}
 })();
+
+if(typeof navigator!== "undefined" && "serviceWorker" in navigator && location.protocol==="https:"){navigator.serviceWorker.register("/sw.js").catch(()=>{});}

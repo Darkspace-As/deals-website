@@ -1,3 +1,4 @@
+import {assistantApi} from "./assistant.js";
 import {runNotifications,notificationApi,recordScheduledFailure} from "./notifications.js";
 import {personalApi} from "./personal.js";
 import {runQuality,qualityApi,effectiveStatus} from "./quality.js";
@@ -334,6 +335,7 @@ export default {
   },
   async fetch(request, env) {
     try {
+      if (/^\/api\/admin\/assistant(?:\/|$)/.test(new URL(request.url).pathname)) return await assistantApi(request, env, {authorized,json,error,readBody,containsSensitiveData});
       if (/^\/api\/admin\/notifications(?:\/|$)/.test(new URL(request.url).pathname)) return await notificationApi(request, env, {authorized,json,error,readBody,containsSensitiveData});
       if (/^\/api\/admin\/personal(?:\/|$)/.test(new URL(request.url).pathname)) return await personalApi(request, env, {authorized,json,error,readBody,containsSensitiveData});
       if (/^\/api\/admin\/quality(?:\/|$)/.test(new URL(request.url).pathname)) return await qualityApi(request, env, {authorized,json,error,readBody,publicUrl,requireString,containsSensitiveData,normalizeDate,recordInput,validateRecordRelations,tagStatements,newId});

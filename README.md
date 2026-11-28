@@ -100,3 +100,7 @@ TEST_ADMIN_TOKEN=test-only-token-abcdefghijklmnopqrstuvwxyz-0123456789 python3 t
 ## V0.8 消息中心
 
 `/notifications.html` 使用统一工作区样式及原 ADMIN_TOKEN，消息、通知规则、运行/发送记录存储在 PRIVATE_DB，迁移 `private-migrations/0002_notifications.sql`。独立 Cron 分别在每小时 07 分采集、17 分通知、27 分搜索、37 分链接检查；使用唯一事件键去重。新增/变更扫描最近七天（每轮最多 300 条候选、100 条版本），到期提醒仅依据管理员填写的有效期（1–30 天，每轮最多100条），来源异常按日去重。日报统计前一北京时间自然日，周一生成前一自然周周报（08:17 后首次成功执行）。日报为真实计数，不是 AI 摘要。消息显示最近200条。标题关键词/分类筛选仅影响新增与修改通知。外部推送默认关闭：Telegram 需 TELEGRAM_BOT_TOKEN、TELEGRAM_CHAT_ID；Resend 需 RESEND_API_KEY、NOTIFY_EMAIL_FROM、NOTIFY_EMAIL_TO（已验证发件域/可用发件地址及收件地址）。在运行时 Secret 中配置后由管理员主动启用；外部只发送固定提醒及站内链接，不含私人笔记、搜索、关键词或情报正文。每渠道每天至多一次，不自动重试未确认请求，服务商接收不等于最终送达。未创建外部账户、未绑定真实凭据、未开通收费服务。当前未实现浏览器 Web Push 或通知历史分页。
+
+## V0.9 AI 与 PWA
+
+`/assistant.html` 单管理员权限、每次明确同意发送公开/候选资料至 Cloudflare Workers AI。模型 `@cf/meta/llama-3.1-8b-instruct-fp8`；每日 UTC 5 次原子计数上限（失败计入），最多5条资料、600字节问题、600输出 token。无自动 AI 调用，无私人库读取，不保存问答。候选情报只有标题/链接等元数据时，不进行全文翻译或推断。支持资料问答、翻译、摘要、建议分类、变化对比、手动近期分析、疑似重复建议，不自动发布、合并、修改或核验。非全网搜索，非完整智能语义检索。模型可能出错，需核验原始来源。无需升级账户；实际免费额度取决于账号及平台政策。PWA manifest、构建时生成 PNG 图标、service worker 只缓存离线提示和静态 CSS/图标；绝不缓存 API 或授权请求。iOS Safari 分享→添加到主屏幕，联网使用。未实现 Web Push 和自动 AI 日报。
