@@ -1,69 +1,50 @@
-# 优惠雷达（美国公开优惠索引）
+# 优惠雷达 / 海外雷达：第一阶段开发分支
 
-一个可独立运行的中文静态单页网站，用于浏览美国公开发布的通信优惠、开户奖励和 ITIN 正规资源。页面不需要 Cue、专属运行时或后端服务；所有展示数据都包含在网页源文件中。
+**此分支是本地可运行的纵向切片，不是生产就绪版本。不要直接合并到 `main` 或部署。** 现有生产 Worker、网站地址和 Cloudflare Workers Builds 均未因本分支改变。生产主分支仍以 GitHub `main` 为准，Workers Builds 监听 `main`，分支预览关闭。
 
-当前线上地址（仅作参考，本仓库操作不会修改它）：<https://us-offer-radar-1128.abyssinian-pulsar.workers.dev>
+## 已实现与边界
 
-## 项目内容
+使用 Cloudflare Workers + D1 本地模拟器：数据表中的公开记录、分类和来源，7 条原页面信息及原始来源链接迁移，列表、分类筛选、浏览器本地搜索、详情、来源链接、管理员新增/编辑信息及新增来源。全部写入接口需要服务端 Bearer 鉴权，默认没有管理员密钥时写入口关闭。新增内容是公开内容，不是私人空间。
 
-```text
-public/index.html   完整页面：HTML、内嵌 CSS、JavaScript 和静态优惠数据
-wrangler.toml       Cloudflare Workers 静态资源配置
-package.json        项目名称、预览/部署命令及 Wrangler 开发依赖
-package-lock.json   精确锁定的 npm 依赖版本
-.gitignore          排除依赖、环境变量和本地生成文件
-README.md           项目说明、运行和维护指南
-```
+仅做本地演示，不提供个人备注、收藏、搜索历史、附件、联网采集、监控、定时任务、AI、来源自动核验、历史版本、分类编辑、去重、删除、搜索服务、生产数据库或用户账户系统。后台来源仅支持新增与列出，暂不支持编辑/归档。尚未实现可信的分布式限流、细粒度权限、全面敏感信息拦截或生产备份/恢复，绝不可作为生产环境安全验收完成。验证日期只反映原网页记录的历史日期，不表示重新核实。
 
-页面是纯静态 HTML，没有框架、构建步骤、API、数据库、登录或第三方脚本。搜索与类别筛选在浏览器本地运行；页面不向服务端提交搜索内容。静态资源目录目前仅包含 `index.html`，不要把 `.env`、密钥或开发配置放进 `public/`。
+## 快速开始：只用本机
 
-## 本地运行与检查
+依赖 Node.js 和 npm，所有命令在仓库根目录执行。`wrangler.local.toml` 的数据库 ID 是无效占位符，仅供本地模拟，**禁止用这个配置文件执行真正部署或任何 `--remote` 操作**。
 
-需要 Node.js 18 或更高版本以及 npm。克隆仓库后运行：
-
-```bash
+```sh
 npm ci
-npm run dev
+npm test
+npm run phase1:migrate:local
+npm run phase1:dev:local
 ```
 
-Wrangler 会启动本地预览并打印地址。也可以直接用浏览器打开 `public/index.html`，不安装依赖即可查看页面。
+命令将 D1 模拟数据保存在被 Git 忽略的 `.wrangler/phase1-local`；访问 Wrangler 输出的本地地址。默认未设置 `ADMIN_TOKEN`，因此写入会被拒绝。若需要在本机测试写入，使用一个仅用于本地、公开的虚构测试值启动（不要将任何真实密钥填入命令或 Git）：
 
-部署前可在本地做配置与资源打包检查（不会发布线上版本）：
-
-```bash
-npm run dry-run
+```sh
+npx wrangler dev --local --ip 127.0.0.1 --port 8787 --persist-to .wrangler/phase1-local -c wrangler.local.toml --var ADMIN_TOKEN:test-only-token-abcdefghijklmnopqrstuvwxyz-0123456789
 ```
 
-## Cloudflare Workers Builds 生产部署
+在另一终端测试本地写入（会在本地数据库增加合成测试记录和来源，绝不可用于生产）：
 
-当前生产发布由 Cloudflare Workers Builds 连接本私有仓库 `Darkspace-As/deals-website` 的 `main` 分支完成。向 `main` 推送提交会触发生产部署；Workers Builds 使用以下配置：
-
-- Root directory：`/`（仓库根目录）
-- Build command：留空（本项目没有构建步骤）
-- Deploy command：`npx wrangler deploy`
-- Preview deployments：关闭
-
-Wrangler 配置中的 Worker 名称为 `us-offer-radar-1128`，静态资源目录为 `./public`；本网站生产地址为 <https://us-offer-radar-1128.abyssinian-pulsar.workers.dev>。生产部署将该目录发布到此 Worker。`npm run dev` 仅用于本地预览，`npm run dry-run` 仅检查部署包，两者都不会发布。`npm run deploy` 是包内可手动执行的 Wrangler 发布命令；日常生产更新以 Workers Builds 对 `main` 的部署为准，避免建立重复的自动部署流程。
-
-Workers Builds 的配置由 Cloudflare 管理，不存放在本仓库中；不要为同一网站另加 GitHub Actions 或重复的自动部署连接。
-
-## 版本与后续维护
-
-GitHub 私有仓库的默认分支 `main` 是项目正式源码来源。开始修改前先拉取最新代码：
-
-```bash
-git switch main
-git pull --ff-only
+```sh
+TEST_ADMIN_TOKEN=test-only-token-abcdefghijklmnopqrstuvwxyz-0123456789 node tests/local-integration.mjs
+npm run phase1:dry-run
 ```
 
-小型且范围明确的修复可提交到 `main`；重大改动请建立独立分支，完成检查后发起 Pull Request，等待项目所有者确认再合并。每次提交使用说明具体改动的 Commit message。需要撤销已合并改动时优先使用 `git revert <commit>` 保留历史；需要恢复某个部署版本时，在 Cloudflare 部署记录中核实并回滚到目标版本。
+`phase1:dry-run` 只检查打包，不上传，也不是生产部署或云端资源测试。原有 `wrangler.toml` 仍是当前生产静态站点配置；生产 Workers Builds 设置未改，原本的 `npm run deploy` 是真实部署命令，未经所有者批准不要运行。勿因本地切片存在就将分支合并到 `main`，否则静态资源可能替换生产页面。
 
-接手维护时先阅读本文件，检查 `package.json`、`wrangler.toml` 和 `public/index.html`，再运行 `npm ci` 与 `npm run dry-run`。目前没有独立测试套件；改动后至少验证本地预览、搜索/类别筛选及所有静态资源路径。
+## 数据与 API
 
-## 安全约定
+迁移按序为 `migrations/0001_schema.sql`（分类、来源、记录和索引）及 `migrations/0002_seed.sql`（原始 3 分类、7 来源、7 记录），迁移不会联网核验。来源 URL 禁止用户名、端口、IP 字面量、本地/内部域、查询串和片段；本阶段只保存链接，**不抓取链接**，不能把当前校验当成未来网络抓取的 SSRF 防线，若未来引入抓取需单独处理 DNS、重定向及网络隔离。
 
-- 不提交 API Token、密码、私钥、`.env`、`.dev.vars`、Cloudflare 本地状态或个人凭据。
-- `node_modules/`、`.wrangler/` 和本地构建/日志文件已由 `.gitignore` 排除；依赖以 `package-lock.json` 为准并通过 `npm ci` 安装。
-- 对将发布的 `public/` 逐项检查，只放入确实需要公开访问的网站资源；绝不放入配置、凭据或备份文件。
-- 修改外部链接、优惠内容或资格描述时，先核对相应官方来源，并保留必要限制说明。
-- 不要把浏览器搜索词、用户资料或私密信息添加到页面遥测或第三方脚本中。
+- `GET /api/categories`、`GET /api/records`、`GET /api/records/:id`、`GET /api/sources`：公开只读。
+- `POST /api/records`、`PUT /api/records/:id`、`POST /api/sources`：需 `Authorization: Bearer` 管理员密钥；浏览器来源不匹配时拒绝。密钥缺失、长度不足或字符不符合要求时禁止写入；代码无法检测实际熵，生产必须单独配置高熵密钥。记录字段为 `title`, `provider`, `category_id`, `summary`, `amount`, `details`, `source_url`, `tags`（字符串数组）, `verified_at`（日期）。来源字段为 `name`, `url`。未开放其他写入方法。
+- 搜索在当前页面中进行，不提交或记录搜索词；没有历史或个人备注表。管理令牌仅存放在当前页面内存，刷新/关闭丢失。应用代码不主动记录令牌或请求体；上线前仍应检查平台日志配置。
+- 用户不得输入实际 SSN、ITIN、护照、电话号码、卡号、银行账户、验证码或任何个人资料。后端仅提供有限格式拦截，不能识别所有敏感资料；请人工审核每条公开内容。
+
+## 备份、回滚和上线门槛
+
+修改前应核实最新 `main` 并备份当前生产源码、Worker 配置和所有相关存储。当前阶段备份了基线 Git 历史和公开首页，未操作既有远端数据。若将来存在 D1/KV/R2 数据，先盘点并备份、验证恢复方案，绝不覆盖或删除未备份的数据。Cloudflare Free D1 官方限额以实际账户和 [官方定价](https://developers.cloudflare.com/d1/platform/pricing/) 为准。
+
+上线前至少：确认账户实际套餐、使用量与费用；在授权范围内创建单独 D1 并验证迁移、备份恢复；补齐限流、防滥用、敏感数据审查及安全评估；由所有者通过安全 Secrets 方式配置单独的高熵管理员密钥，不写仓库/公开资源；完善测试和现有 Workers Builds 的单一部署门禁；完成移动端、故障及回滚演练；所有者明确确认后才考虑合并、修改 Worker 或部署。当前分支无生产 D1 UUID，禁止把本地占位 ID 当成真实绑定。

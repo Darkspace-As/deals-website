@@ -1,0 +1,16 @@
+# LOCAL SIMULATION ONLY. Never deploy this file or its placeholder database ID.
+# Production wrangler.toml and Workers Builds remain unchanged until explicit approval.
+name = "us-offer-radar-1128"
+main = "src/index.js"
+compatibility_date = "2026-11-28"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "phase1-local-only"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
