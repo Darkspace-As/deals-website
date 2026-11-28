@@ -1,7 +1,9 @@
 // Fixed, reviewed origins only; no arbitrary outbound user URLs, redirects, or credentials.
 export const SOURCES = Object.freeze({
  'fed-banking': {url:'https://www.federalreserve.gov/feeds/press_bcreg.xml',kind:'rss'},
- 'irs-news': {url:'https://www.irs.gov/newsroom',kind:'page'}
+ 'irs-news': {url:'https://www.irs.gov/newsroom',kind:'page'},
+ 'fed-all': {url:'https://www.federalreserve.gov/feeds/press_all.xml',kind:'rss'},
+ 'cfpb-news': {url:'https://www.consumerfinance.gov/about-us/newsroom/',kind:'page'}
 });
 const MAX_BYTES=1024*1024, INTERVAL=6*3600, RETRY=3600;
 export function allowedSource(source) {
@@ -42,7 +44,7 @@ async function fetchLimited(source,fetcher) {
  if(!allowedSource(source)) throw new Error('source_not_allowed');
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
  try {
-  const response=await fetcher(source.url,{redirect:'manual',signal:controller.signal,headers:{'User-Agent':'OverseasRadar/0.4 (public feed and page change monitor)','Accept':source.kind==='rss'?'application/rss+xml, application/xml, text/xml':'text/html'}});
+  const response=await fetcher(source.url,{redirect:'manual',signal:controller.signal,headers:{'User-Agent':'OverseasRadar/0.5 (public feed and page change monitor)','Accept':source.kind==='rss'?'application/rss+xml, application/xml, text/xml':'text/html'}});
   if(!response.ok) throw new Error('http_'+response.status);
   const type=response.headers.get('content-type')||'';
   if(source.kind==='rss'?!/xml|rss/i.test(type):!/text\/html/i.test(type)) throw new Error('unexpected_content_type');
