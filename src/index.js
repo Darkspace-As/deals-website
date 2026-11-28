@@ -1,4 +1,4 @@
-const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
+const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "x-frame-options": "DENY", "referrer-policy": "no-referrer", "content-security-policy": "default-src 'none'; frame-ancestors 'none'" };
 const MAX_BODY_BYTES = 32 * 1024;
 const MAX_FIELD = { title: 240, provider: 160, summary: 2000, amount: 500, details: 1000, tags: 12, tag: 80, name: 160 };
 
@@ -12,12 +12,24 @@ function containsSensitiveData(value) {
   if (typeof value !== "string") return false;
   const compact = value.replace(/[\s()\-+.]/g, "");
   return /(?:\b\d{3}-\d{2}-\d{4}\b|\b\d{9}\b|\b\d{13,19}\b|\b(?:otp|one[- ]?time\s+pass(?:code|word)|verification\s+code|security\s+code)\b[^\d]{0,12}\d{4,8}\b|\b(?:ssn|social\s+security\s+(?:number|no\.?|#)|bank\s+account\s+(?:number|no\.?|#)|routing\s+(?:number|no\.?|#)|credit\s+card\s+(?:number|no\.?|#))\b[^\d]{0,12}\d{4,19}\b|身份证(?:号码|号)?[^\d]{0,8}\d{6,18}|银行卡(?:号|号码)?[^\d]{0,8}\d{10,19}|手机号(?:码)?[^\d]{0,8}\d{7,15}|个人备注|private\s+note)/i.test(value)
+    || /(?:^|[^\d])(?:\d[ -]?){12,18}\d(?!\d)/.test(value)
+    || /(?:\bpassport(?:\s+(?:number|no\.?|#))?|护照(?:号码|号)?)\s*[:：#]?\s*(?=[a-z0-9-]{5,20}(?:\b|$))(?=[a-z0-9-]*\d)[a-z0-9-]{5,20}/i.test(value)
+    || /(?:\b(?:itin|ssn|bank\s+account|routing|credit\s+card|debit\s+card)(?:\s+(?:number|no\.?|#))?|银行账号|银行账户|卡号|电话(?:号码|号)?|手机(?:号码|号)?)\s*[:：#]?\s*(?:\d[\s().+-]?){4,19}\d/i.test(value)
+    || /(?:\b(?:password|passcode)\b|密码|验证码)\s*[:：=]\s*\S+/i.test(value)
     || /(?:\+?1)?[2-9]\d{9}/.test(compact)
     || /(?:\b(?:phone|mobile|telephone)\b[^\d]{0,12}\d[\d\s().+-]{7,}\d)/i.test(value);
 }
 function publicUrl(value) {
   if (typeof value !== "string" || textBytes(value) > 2048) return false;
-  if (containsSensitiveData(value)) return false;
+  // Examine percent-encoded paths too; reject malformed or excessively nested encodings.
+  let decoded = value;
+  for (let i = 0; i < 5; i++) {
+    if (containsSensitiveData(decoded)) return false;
+    let next; try { next = decodeURIComponent(decoded); } catch { return false; }
+    if (next === decoded) break;
+    if (i === 4) return false;
+    decoded = next;
+  }
   let u;
   try { u = new URL(value); } catch { return false; }
   if (!/^https?:$/.test(u.protocol) || u.username || u.password || u.port || u.search || u.hash) return false;
@@ -60,7 +72,7 @@ async function readBody(request) {
 function sameOrigin(request) {
   const origin = request.headers.get("origin");
   if (!origin) return true; // Bearer authentication is not ambient; browser requests must still pass the check below.
-  try { return new URL(origin).origin === new URL(request.url).origin; } catch { return false; }
+  try { return origin === new URL(request.url).origin; } catch { return false; }
 }
 async function tokenMatches(provided, expected) {
   if (typeof provided !== "string" || typeof expected !== "string") return false;

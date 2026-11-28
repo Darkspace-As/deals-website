@@ -2,7 +2,9 @@
 // The test writes synthetic public data. Do not use this script against production.
 import assert from 'node:assert/strict';
 
-const base = 'http://127.0.0.1:8787';
+const port = process.env.TEST_LOCAL_PORT || '8787';
+if (!/^\d{1,5}$/.test(port) || Number(port) < 1 || Number(port) > 65535) throw new Error('TEST_LOCAL_PORT must be a valid localhost port');
+const base = `http://127.0.0.1:${port}`;
 const token = process.env.TEST_ADMIN_TOKEN;
 if (!token) throw new Error('Set TEST_ADMIN_TOKEN to the local dev server test token');
 const headers = { 'content-type': 'application/json', authorization: `Bearer ${token}`, origin: base };

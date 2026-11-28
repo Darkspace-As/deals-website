@@ -34,14 +34,20 @@ npm run phase1:dry-run
 
 `phase1:dry-run` 只检查打包，不上传，也不是生产部署或云端资源测试。原有 `wrangler.toml` 仍是当前生产静态站点配置；生产 Workers Builds 设置未改，原本的 `npm run deploy` 是真实部署命令，未经所有者批准不要运行。勿因本地切片存在就将分支合并到 `main`，否则静态资源可能替换生产页面。
 
+移动端回归测试可选运行 `TEST_ADMIN_TOKEN=test-only-token-abcdefghijklmnopqrstuvwxyz-0123456789 python3 tests/mobile-smoke.py`，需要 Python Playwright 和本机 Chromium（默认 `/usr/bin/chromium`，可通过 `CHROMIUM_PATH` 指定）。该脚本会编辑本地测试数据库中的合成记录，**不要对真实数据运行**；测试地址只能是 `127.0.0.1`，可通过 `TEST_LOCAL_PORT` 为集成测试和移动端测试指定隔离服务器端口。移动端自动测试覆盖 320px、375px Chromium 模拟视口，并非真实手机或其他浏览器兼容性验收。
+
 ## 数据与 API
 
 迁移按序为 `migrations/0001_schema.sql`（分类、来源、记录和索引）及 `migrations/0002_seed.sql`（原始 3 分类、7 来源、7 记录），迁移不会联网核验。来源 URL 禁止用户名、端口、IP 字面量、本地/内部域、查询串和片段；本阶段只保存链接，**不抓取链接**，不能把当前校验当成未来网络抓取的 SSRF 防线，若未来引入抓取需单独处理 DNS、重定向及网络隔离。
 
 - `GET /api/categories`、`GET /api/records`、`GET /api/records/:id`、`GET /api/sources`：公开只读。
-- `POST /api/records`、`PUT /api/records/:id`、`POST /api/sources`：需 `Authorization: Bearer` 管理员密钥；浏览器来源不匹配时拒绝。密钥缺失、长度不足或字符不符合要求时禁止写入；代码无法检测实际熵，生产必须单独配置高熵密钥。记录字段为 `title`, `provider`, `category_id`, `summary`, `amount`, `details`, `source_url`, `tags`（字符串数组）, `verified_at`（日期）。来源字段为 `name`, `url`。未开放其他写入方法。
+- `POST /api/records`、`PUT /api/records/:id`、`POST /api/sources`：需 `Authorization: Bearer` 管理员密钥；存在 Origin 时必须与服务端地址严格相同；无 Origin 的非浏览器客户端仍必须通过 Bearer 鉴权。密钥缺失、长度不足或字符不符合要求时禁止写入；代码无法检测实际熵，生产必须单独配置高熵密钥。记录字段为 `title`, `provider`, `category_id`, `summary`, `amount`, `details`, `source_url`, `tags`（字符串数组）, `verified_at`（日期）。来源字段为 `name`, `url`。未开放其他写入方法。
 - 搜索在当前页面中进行，不提交或记录搜索词；没有历史或个人备注表。管理令牌仅存放在当前页面内存，刷新/关闭丢失。应用代码不主动记录令牌或请求体；上线前仍应检查平台日志配置。
-- 用户不得输入实际 SSN、ITIN、护照、电话号码、卡号、银行账户、验证码或任何个人资料。后端仅提供有限格式拦截，不能识别所有敏感资料；请人工审核每条公开内容。
+- 用户不得输入实际 SSN、ITIN、护照、电话号码、卡号、银行账户、验证码、密码或任何个人资料。后端仅提供有限格式拦截（含部分护照、分隔的号码和编码链接），既可能漏报，也可能误拦公开内容；数据一经保存即公开，并无审核队列，也不会重新检查现有数据库。请在提交前人工审核每条内容，自动过滤绝不能保证隐私安全。
+
+## 管理员密钥配置原则
+
+当前只使用公开的虚构本地测试令牌。日后若获准上线，应由所有者使用可信的密码管理器生成不少于 32 个随机字节、符合 `[A-Za-z0-9_-]` 格式的独立密钥，并通过 Cloudflare 的安全 Secrets 交互方式注入正确的 Worker；不要把真实密钥放进代码、Git、静态文件、命令行参数、日志或聊天，也不要复用测试令牌。保存前核对目标 Worker 和单一 Workers Builds 流程；密钥泄漏应立即禁用写入并轮换，同时检查潜在公开内容和日志。密钥的实际生成、注入、轮换及访问/日志策略目前都未配置或验证，执行这些生产操作需要所有者另行批准。
 
 ## 备份、回滚和上线门槛
 

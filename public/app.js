@@ -28,10 +28,8 @@
 
   // Never include credentials or arbitrary server response text in a user-facing error.
   function friendlyError(error) {
-    const message = String(error?.message || '请求失败。')
-      .replace(/Bearer\s+[^\s"']+/gi, 'Bearer [已隐藏]')
-      .replace(/authorization\s*:\s*[^,;}]+/gi, 'authorization: [已隐藏]');
-    return message.length > 240 ? `${message.slice(0, 240)}…` : message;
+    const messages = { missing_token: '请先填写授权令牌。令牌仅保留在当前页面内存。', invalid_field: '字段格式不正确，或可能包含敏感信息。', invalid_body: '提交的数据格式不正确。', invalid_json: '提交的数据不是有效 JSON。', body_too_large: '提交的数据过大。', unauthorized: '授权失败，请检查管理员令牌。', admin_not_configured: '管理员令牌尚未配置。', database_unavailable: '数据库暂不可用。', not_found: '记录不存在。', write_failed: '保存失败，请检查分类及字段。', internal_error: '服务暂不可用。' };
+    return messages[error?.message] || '请求失败，请稍后重试。';
   }
 
   async function request(path, options = {}) {
@@ -72,11 +70,13 @@
   function renderFilters() {
     const container = $('#filters');
     container.replaceChildren();
-    const all = el('button', `全部 ${state.records.length}`, 'filter active');
-    all.type = 'button'; all.dataset.category = 'all'; all.setAttribute('aria-pressed', 'true'); container.append(all);
+    if (state.category !== 'all' && !state.categories.some((item) => String(item.id) === String(state.category))) state.category = 'all';
+    const all = el('button', `全部 ${state.records.length}`, state.category === 'all' ? 'filter active' : 'filter');
+    all.type = 'button'; all.dataset.category = 'all'; all.setAttribute('aria-pressed', String(state.category === 'all')); container.append(all);
     state.categories.forEach((category) => {
-      const button = el('button', category.name, 'filter');
-      button.type = 'button'; button.dataset.category = category.id; button.setAttribute('aria-pressed', 'false'); container.append(button);
+      const active = String(state.category) === String(category.id);
+      const button = el('button', category.name, active ? 'filter active' : 'filter');
+      button.type = 'button'; button.dataset.category = category.id; button.setAttribute('aria-pressed', String(active)); container.append(button);
     });
     const select = $('#record-form').elements.category_id;
     select.replaceChildren(el('option', '请选择分类'));
@@ -134,15 +134,15 @@
 
   async function openDetails(record) {
     const dialog = $('#record-dialog'); const content = $('#dialog-content');
-    content.replaceChildren(el('h2', '正在加载详情…'));
+    const loadingTitle = el('h2', '正在加载详情…'); loadingTitle.id = 'dialog-title'; content.replaceChildren(loadingTitle);
     if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
     try {
       const payload = await request(`/records/${encodeURIComponent(record.id)}`);
       record = payload.record || record;
     } catch (error) {
-      content.replaceChildren(el('h2', '详情暂不可用'), el('p', `无法加载该记录详情：${friendlyError(error)}`)); return;
+      const errorTitle = el('h2', '详情暂不可用'); errorTitle.id = 'dialog-title'; content.replaceChildren(errorTitle, el('p', `无法加载该记录详情：${friendlyError(error)}`)); return;
     }
-    content.replaceChildren(); content.append(el('h2', record.title || '记录详情'));
+    const title = el('h2', record.title || '记录详情'); title.id = 'dialog-title'; content.replaceChildren(title);
     const fields = [['服务商', record.provider], ['分类', categoryName(record)], ['摘要', record.summary], ['金额/优惠', record.amount], ['详细条件', record.details], ['标签', listValue(record.tags).join('、')], ['核验日期', record.verified_at]];
     const dl = el('dl');
     fields.forEach(([label, value]) => { if (value !== undefined && value !== null && value !== '') dl.append(el('dt', label), el('dd', value)); });
@@ -180,7 +180,7 @@
   }
 
   function authHeaders() {
-    if (!state.token.trim()) throw new Error('请先填写授权令牌。令牌仅保留在当前页面内存。');
+    if (!state.token.trim()) throw new Error('missing_token');
     return { Authorization: `Bearer ${state.token.trim()}` };
   }
 
