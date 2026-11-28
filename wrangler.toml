@@ -1,6 +1,15 @@
 name = "us-offer-radar-1128"
+main = "src/index.js"
 compatibility_date = "2026-11-28"
 workers_dev = true
 
 [assets]
 directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "overseas-radar-db"
+database_id = "e23141a6-dd24-449e-abbb-658710e96a72"
+migrations_dir = "migrations"
