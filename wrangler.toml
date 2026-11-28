@@ -13,3 +13,6 @@ binding = "DB"
 database_name = "overseas-radar-db"
 database_id = "e23141a6-dd24-449e-abbb-658710e96a72"
 migrations_dir = "migrations"
+
+[triggers]
+crons = ["17 * * * *"]
