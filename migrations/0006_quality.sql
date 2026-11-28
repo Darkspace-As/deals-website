@@ -1,0 +1,15 @@
+ALTER TABLE records ADD COLUMN review_status TEXT NOT NULL DEFAULT 'unverified' CHECK(review_status IN ('unverified','verified','expired','needs_review'));
+ALTER TABLE records ADD COLUMN expires_at TEXT;
+CREATE TABLE record_versions (id INTEGER PRIMARY KEY AUTOINCREMENT,record_id TEXT NOT NULL REFERENCES records(id),snapshot TEXT NOT NULL CHECK(json_valid(snapshot)),event TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX record_versions_record ON record_versions(record_id,id DESC);
+INSERT INTO record_versions(record_id,snapshot,event) SELECT id,json_object('title',title,'provider',provider,'category_id',category_id,'summary',summary,'amount',amount,'details',details,'source_url',source_url,'tags',tags,'verified_at',verified_at,'archived_at',archived_at,'review_status',review_status,'expires_at',expires_at),'baseline' FROM records;
+CREATE TRIGGER record_version_insert AFTER INSERT ON records BEGIN
+ INSERT INTO record_versions(record_id,snapshot,event) VALUES (NEW.id,json_object('title',NEW.title,'provider',NEW.provider,'category_id',NEW.category_id,'summary',NEW.summary,'amount',NEW.amount,'details',NEW.details,'source_url',NEW.source_url,'tags',NEW.tags,'verified_at',NEW.verified_at,'archived_at',NEW.archived_at,'review_status',NEW.review_status,'expires_at',NEW.expires_at),'created');
+END;
+CREATE TRIGGER record_version_update AFTER UPDATE OF title,provider,category_id,summary,amount,details,source_url,tags,verified_at,archived_at,review_status,expires_at ON records WHEN OLD.title IS NOT NEW.title OR OLD.provider IS NOT NEW.provider OR OLD.category_id IS NOT NEW.category_id OR OLD.summary IS NOT NEW.summary OR OLD.amount IS NOT NEW.amount OR OLD.details IS NOT NEW.details OR OLD.source_url IS NOT NEW.source_url OR OLD.tags IS NOT NEW.tags OR OLD.verified_at IS NOT NEW.verified_at OR OLD.archived_at IS NOT NEW.archived_at OR OLD.review_status IS NOT NEW.review_status OR OLD.expires_at IS NOT NEW.expires_at BEGIN
+ INSERT INTO record_versions(record_id,snapshot,event) VALUES (NEW.id,json_object('title',NEW.title,'provider',NEW.provider,'category_id',NEW.category_id,'summary',NEW.summary,'amount',NEW.amount,'details',NEW.details,'source_url',NEW.source_url,'tags',NEW.tags,'verified_at',NEW.verified_at,'archived_at',NEW.archived_at,'review_status',NEW.review_status,'expires_at',NEW.expires_at),'updated');
+END;
+CREATE TABLE quality_checks(record_id TEXT PRIMARY KEY REFERENCES records(id),url TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'unchecked',http_status INTEGER,checked_at TEXT,next_check INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE quality_evidence(id TEXT PRIMARY KEY,record_id TEXT NOT NULL REFERENCES records(id),url TEXT NOT NULL,description TEXT NOT NULL,checked_at TEXT NOT NULL,UNIQUE(record_id,url));
+CREATE TABLE quality_promotions(candidate_key TEXT PRIMARY KEY,record_id TEXT NOT NULL REFERENCES records(id),source_url TEXT NOT NULL UNIQUE,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX quality_checks_due ON quality_checks(next_check);
