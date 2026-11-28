@@ -92,3 +92,7 @@ TEST_ADMIN_TOKEN=test-only-token-abcdefghijklmnopqrstuvwxyz-0123456789 python3 t
 ## V0.7 私人资源库
 
 `/personal.html` 使用已有 ADMIN_TOKEN 单管理员授权；私人数据存储在单独 D1 `overseas-radar-private`，绑定 PRIVATE_DB，迁移位于 `private-migrations/0001_personal.sql`。公共 API 不读取该绑定，采集与 AI 不读取私人资料。支持收藏正式资源或候选情报、收藏夹增改删（删除移动到默认夹）、备注与追踪状态、独立笔记增改删、主动勾选保存搜索历史（最近100条，可删除或清空）、选择2–4个收藏正式资源对比收藏时金额与条款、Markdown 下载。私人搜索只筛选最近最多300条正式资源和各100条情报，并非互联网搜索。令牌仅内存保留，退出清除页面数据，私人接口禁止缓存。单管理员模式不是多用户或端到端加密；拥有 Cloudflare 账户权限或管理员密钥者可访问，删除可能仍存在于备份保留期。勿保存证件号、银行卡号、密码、验证码等敏感凭据；导出的 Markdown 含私人资料，不得公开。私人数据库独立备份尚未自动化。未开通付费服务；D1 用量遵循当前账户套餐。
+
+## V0.7.1 统一工作区外观
+
+五个页面共用 workspace.css / workspace.js：中性色、桌面侧栏、手机折叠菜单、统一三态外观切换、首页搜索入口、子页功能跳转。仅在本地浏览器保存 `overseas-radar-theme` 外观偏好，管理员密钥、私人资料和搜索内容不通过该脚本持久化。保持原 API、数据表、Cloudflare 绑定和原有表单 ID。使用 ChatGPT 视觉风格作为参考，不是 ChatGPT 官方产品。

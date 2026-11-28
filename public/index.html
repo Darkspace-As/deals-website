@@ -3,25 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f5c4d">
+  <meta name="theme-color" content="#ffffff">
   <meta name="description" content="海外雷达 Overseas Radar：以来源可核验的公开海外资源为基础，逐步建设长期可管理的情报平台。">
   <title>海外雷达 Overseas Radar｜海外资源情报平台</title>
   <link rel="stylesheet" href="/styles.css">
   <script src="/app.js" defer></script>
-</head>
-<body>
+<link rel="stylesheet" href="/workspace.css"><script defer src="/workspace.js"></script></head>
+<body class="workspace-home">
   <a class="skip-link" href="#offers">跳到公开信息</a>
-  <div class="shell">
-    <header class="topbar">
-      <a class="brand" href="/" aria-label="海外雷达首页"><span class="brand-mark" aria-hidden="true">◎</span><span>海外雷达 <small>OVERSEAS RADAR</small></span></a>
-      <div class="top-actions"><span id="api-status" class="status status-pending">正在连接公开数据…</span><button id="theme-toggle" class="icon-button" type="button" aria-label="切换深浅色模式">深色</button></div>
-    </header>
+  <div class="shell workspace-main">
+    <header class="workspace-top"><div class="workspace-top-left"><button type="button" id="workspace-menu" class="workspace-icon workspace-menu" aria-label="打开或关闭导航" aria-controls="workspace-nav" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4zM10 5v14"/></svg></button><span class="workspace-title">海外雷达</span></div><div class="workspace-tools"><span id="api-status" class="status status-pending">正在连接公开数据…</span><button id="theme-toggle" type="button" class="workspace-icon" aria-label="切换外观"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8"/></svg><span id="theme-label">外观</span></button></div></header><aside id="workspace-nav" class="workspace-nav" aria-label="主导航" data-open="false"><a class="workspace-brand" href="/"><span class="workspace-logo"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12m-8 0a8 8 0 1 0 16 0a8 8 0 1 0-16 0M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0M12 12l7-7"/></svg></span><span>海外雷达<small>OVERSEAS RADAR</small></span></a><span class="workspace-nav-label">工作区</span><nav class="workspace-links"><a class="workspace-link" href="/" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>首页</span></a><a class="workspace-link" href="/radar.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M5 5a10 10 0 1 0 14 0M8 8a5.7 5.7 0 1 0 8 0M12 12l7-7"/></svg><span>情报采集</span></a><a class="workspace-link" href="/discovery.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 10.5m-6.5 0a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0M16 16l5 5"/></svg><span>信息发现</span></a><a class="workspace-link" href="/quality.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11zM8 12l3 3 5-6"/></svg><span>信息质量</span></a><a class="workspace-link" href="/personal.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4zM8 4v10l4-3 4 3V4"/></svg><span>我的资源库</span></a></nav><div class="workspace-nav-footer"><strong>海外雷达</strong>独立资源情报工作区 · V0.7</div></aside><div class="workspace-content">
     <main>
       <section class="hero" aria-labelledby="hero-title">
-        <div class="eyebrow">OVERSEAS RADAR · PHASE TWO</div>
-        <h1 id="hero-title">海外资源，<br>从可靠来源开始。</h1>
-        <p>以美国公开信息为起点，保留原始来源，支持本地检索与授权管理。官方信息采集与待审核情报独立管理，不替你申请服务，也不保存个人身份资料。</p>
-        <a class="button button-light" href="#offers">浏览公开资源 <span aria-hidden="true">↓</span></a> <a class="button button-light" href="/radar.html">情报采集中心</a> <a class="button button-light" href="/discovery.html">主动信息发现</a> <a class="button button-light" href="/quality.html">信息质量中心</a> <a class="button button-light" href="/personal.html">我的资源库</a>
+        <div class="eyebrow">OVERSEAS RADAR · 资源情报工作区</div>
+        <h1 id="hero-title">今天想了解什么海外资源？</h1>
+        <p>发现海外优惠、金融与通信资源，追踪官方情报，管理你的个人收藏。</p>
+        <form id="workspace-search" class="hero-search" role="search"><label class="search"><span class="sr-only">本地搜索公开信息</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="search" type="search" placeholder="搜索海外优惠、银行、手机卡…" autocomplete="off"></label><button class="search-submit" type="submit" aria-label="查看搜索结果"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-7 7 7-7 7 7"/></svg></button></form><div class="hero-actions"><a class="button button-light" href="#offers">浏览公开资源 <span aria-hidden="true">↓</span></a> <a class="button button-light" href="/radar.html">情报采集中心</a> <a class="button button-light" href="/discovery.html">主动信息发现</a> <a class="button button-light" href="/quality.html">信息质量中心</a> <a class="button button-light" href="/personal.html">我的资源库</a></div>
       </section>
 
       <div id="global-error" class="notice notice-error" role="alert" hidden></div>
@@ -34,7 +31,7 @@
       <section id="offers" aria-labelledby="offers-title">
         <div class="section-head"><div><h2 id="offers-title">公开资源</h2><p>公开数据由数据库返回；资格、价格和条款可能变化，请以官方来源为准。</p></div><span class="checked">不代表你已符合资格</span></div>
         <div class="controls">
-          <label class="search"><span class="sr-only">本地搜索公开信息</span><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="搜索标题、服务商、条件或标签（仅本地筛选）" autocomplete="off"></label>
+          
           <div id="filters" class="filters" role="group" aria-label="按类别筛选"></div>
         </div>
         <div class="results-line"><span id="result-count" aria-live="polite">正在加载…</span><span>搜索内容不会上传</span></div>
@@ -113,8 +110,8 @@
         </div>
       </section>
     </main>
-    <footer class="footer"><span>海外雷达 · Overseas Radar</span><span>第一阶段基础平台；自动采集与监控尚未实现。本站不是政府、银行或通信商官方站点。</span></footer>
-  </div>
+    <footer class="footer"><span>海外雷达 · Overseas Radar</span><span>公开资源与私人工作区 · 本站不是政府、银行或通信商官方站点。</span></footer>
+  </div></div>
   <dialog id="record-dialog" aria-labelledby="dialog-title"><button id="dialog-close" class="dialog-close" type="button" aria-label="关闭详情">×</button><div id="dialog-content"></div></dialog>
 </body>
 </html>
