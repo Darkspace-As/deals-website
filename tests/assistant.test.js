@@ -23,12 +23,12 @@ test('AI endpoint checks authorization before any database or model access',asyn
  const r=await worker.fetch(new Request('https://example.test/api/admin/assistant'),env);assert.equal(r.status,401);assert.equal(touched,false);
 });
 test('AI sends only selected public data with consent, never reads private database and enforces quota',async()=>{
- const s=new DatabaseSync(':memory:');for(const name of ['0001_schema.sql','0002_seed.sql','0003_manage_catalog.sql','0004_radar.sql','0005_discovery.sql','0006_quality.sql','0007_ai.sql'])s.exec(readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8'));
- let calls=0;const env={DB:wrap(s),ADMIN_TOKEN:token,get PRIVATE_DB(){throw Error('private database touched');},AI:{async run(model,args){calls++;assert.equal(model,MODEL);assert.equal(args.max_tokens,600);assert.ok(args.messages[1].content.includes('lifeline-communication'));return {response:'test summary [1]'};}}};
+ const s=new DatabaseSync(':memory:');for(const name of ['0001_schema.sql','0002_seed.sql','0003_manage_catalog.sql','0004_radar.sql','0005_discovery.sql','0006_quality.sql','0007_ai.sql','0008_release.sql'])s.exec(readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8'));
+ let calls=0;const env={DB:wrap(s),ADMIN_TOKEN:token,get PRIVATE_DB(){throw Error('private database touched');},AI:{async run(model,args){calls++;assert.equal(model,MODEL);assert.equal(args.max_tokens,600);assert.ok(args.messages[1].content.includes('lifeline-communication'));return {choices:[{message:{content:'test summary [1]'}}]};}}};
  const req=b=>worker.fetch(new Request('https://example.test/api/admin/assistant',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify(b)}),env);
  const body={mode:'summary',query:'public information',selection:['record:lifeline-communication'],consent:true};
  assert.equal((await req({...body,consent:false})).status,400);
- assert.equal((await req({...body,query:'SSN: 123-45-6789'})).status,400);
+ assert.equal((await req({...body,query:'private note'})).status,400);
  for(let i=0;i<5;i++){const r=await req(body);assert.equal(r.status,200);const d=await r.json();assert.equal(d.sources.length,1);assert.equal(d.used,i+1);}
  assert.equal((await req(body)).status,429);assert.equal(calls,5);s.close();
 });
