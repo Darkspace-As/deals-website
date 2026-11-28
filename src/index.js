@@ -1,3 +1,4 @@
+import {runQuality,qualityApi,effectiveStatus} from "./quality.js";
 import {runDiscovery,discoveryApi} from "./discovery.js";
 import {runRadar,radarApi} from "./radar.js";
 const JSON_HEADERS = {
@@ -14,7 +15,7 @@ const RECORD_SELECT = `
   SELECT r.id,r.title,r.provider,c.name AS category,r.category_id,r.summary,r.amount,r.details,
     r.source_url,
     COALESCE((SELECT json_group_array(t.name) FROM record_tags rt JOIN tags t ON t.id=rt.tag_id WHERE rt.record_id=r.id), r.tags) AS tags,
-    r.verified_at, r.archived_at IS NOT NULL AS archived
+    r.verified_at, r.review_status, r.expires_at, r.archived_at IS NOT NULL AS archived
   FROM records r JOIN categories c ON c.id=r.category_id`;
 
 function json(data, status = 200) { return new Response(JSON.stringify(data), { status, headers: JSON_HEADERS }); }
@@ -157,7 +158,7 @@ function namedInput(body, { update = false, category = false } = {}) {
   return result;
 }
 function recordRow(row, { includeArchived = false } = {}) {
-  const value = { id: row.id, title: row.title, provider: row.provider, category: row.category, category_id: row.category_id, summary: row.summary, amount: row.amount, details: row.details, source_url: row.source_url, tags: JSON.parse(row.tags || "[]"), verified_at: row.verified_at };
+  const value = { id: row.id, title: row.title, provider: row.provider, category: row.category, category_id: row.category_id, summary: row.summary, amount: row.amount, details: row.details, source_url: row.source_url, tags: JSON.parse(row.tags || "[]"), verified_at: row.verified_at, review_status: effectiveStatus(row), expires_at: row.expires_at ?? null };
   if (includeArchived) value.archived = Boolean(row.archived);
   return value;
 }
@@ -196,7 +197,7 @@ async function writeRecord(db, method, id, record) {
   const found = await db.prepare("SELECT id FROM records WHERE id=?").bind(id).first();
   if (!found) return null;
   const statements = [
-    db.prepare("UPDATE records SET title=?,provider=?,category_id=?,summary=?,amount=?,details=?,source_url=?,tags=?,verified_at=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(record.title, record.provider, record.category_id, record.summary, record.amount, record.details, record.source_url, serializedTags, record.verified_at, id),
+    db.prepare("UPDATE records SET title=?,provider=?,category_id=?,summary=?,amount=?,details=?,source_url=?,tags=?,verified_at=?,review_status='needs_review',updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(record.title, record.provider, record.category_id, record.summary, record.amount, record.details, record.source_url, serializedTags, record.verified_at, id),
     db.prepare("DELETE FROM record_tags WHERE record_id=?").bind(id),
     ...tagStatements(db, id, record.tags)
   ];
@@ -324,9 +325,10 @@ async function handleApi(request, env) {
 }
 
 export default {
-  async scheduled(_event, env, ctx) { ctx.waitUntil(Promise.allSettled([runRadar(env.DB),runDiscovery(env.DB)])); },
+  async scheduled(_event, env, ctx) { ctx.waitUntil(Promise.allSettled([runRadar(env.DB),runDiscovery(env.DB),runQuality(env.DB)])); },
   async fetch(request, env) {
     try {
+      if (/^\/api\/admin\/quality(?:\/|$)/.test(new URL(request.url).pathname)) return await qualityApi(request, env, {authorized,json,error,readBody,publicUrl,requireString,containsSensitiveData,normalizeDate,recordInput,validateRecordRelations,tagStatements,newId});
       if (/^\/api\/admin\/discovery(?:\/|$)/.test(new URL(request.url).pathname)) return await discoveryApi(request, env, {authorized,json,error,readBody,containsSensitiveData});
       if (/^\/api\/admin\/radar(?:\/|$)/.test(new URL(request.url).pathname)) return await radarApi(request, env, {authorized,json,error,readBody});
       if (new URL(request.url).pathname.startsWith("/api/")) return await handleApi(request, env);

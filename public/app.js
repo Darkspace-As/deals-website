@@ -106,6 +106,7 @@
       provider.append(el('span', String(record.provider || '?').slice(0, 1), 'provider-icon'), el('span', record.provider || '未注明服务商', 'provider-name'));
       top.append(provider, el('span', categoryName(record), 'pill')); card.append(top);
       card.append(el('h3', record.title || '未命名记录'));
+      card.append(el('p', ({unverified:'未重新核验',verified:'人工已核验',expired:'已失效',needs_review:'待复核'})[record.review_status] || '未核验'));
       if (record.amount) card.append(el('div', record.amount, 'amount'));
       if (record.summary) card.append(el('p', record.summary, 'card-copy'));
       const chips = el('div', undefined, 'chips');
@@ -131,7 +132,7 @@
       const errorTitle = el('h2', '详情暂不可用'); errorTitle.id = 'dialog-title'; content.replaceChildren(errorTitle, el('p', `无法加载该记录详情：${friendlyError(error)}`)); return;
     }
     const title = el('h2', record.title || '记录详情'); title.id = 'dialog-title'; content.replaceChildren(title);
-    const fields = [['服务商或机构', record.provider], ['分类', categoryName(record)], ['中文摘要', record.summary], ['金额/优惠', record.amount], ['申请条件与详情', record.details], ['标签', listValue(record.tags).join('、')], ['核验日期', record.verified_at]];
+    const fields = [['服务商或机构', record.provider], ['分类', categoryName(record)], ['中文摘要', record.summary], ['金额/优惠', record.amount], ['申请条件与详情', record.details], ['标签', listValue(record.tags).join('、')], ['核验日期', record.verified_at], ['核验状态', ({unverified:'未重新核验',verified:'人工已核验',expired:'已失效',needs_review:'待复核'})[record.review_status] || '未核验'], ['有效期', record.expires_at || '未知']];
     const dl = el('dl');
     fields.forEach(([label, value]) => { if (value !== undefined && value !== null && value !== '') dl.append(el('dt', label), el('dd', value)); });
     if (safeUrl(record.source_url)) { dl.append(el('dt', '来源链接')); const sourceValue = el('dd'); sourceValue.append(createLink(record.source_url, record.source_url)); dl.append(sourceValue); }
