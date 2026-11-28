@@ -37,3 +37,8 @@ test('real SQLite notifications: dedupe, unread, expiry, digests, delivery opt-i
  assert.equal(priv.prepare('SELECT count(*) n FROM notification_deliveries').get().n,1);
  pub.close();priv.close();
 });
+
+test('scheduled jobs use independent cron invocations',async()=>{
+ const env={get DB(){throw Error('test database unavailable');}};let promise;await worker.scheduled({cron:'7 * * * *'},env,{waitUntil(p){promise=p;}});assert.ok(promise);await assert.rejects(promise,/scheduled_job_failed/);
+ let called=false;await worker.scheduled({cron:'0 * * * *'},env,{waitUntil(){called=true;}});assert.equal(called,false);
+});
