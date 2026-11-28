@@ -1,3 +1,4 @@
+import {runNotifications,notificationApi} from "./notifications.js";
 import {personalApi} from "./personal.js";
 import {runQuality,qualityApi,effectiveStatus} from "./quality.js";
 import {runDiscovery,discoveryApi} from "./discovery.js";
@@ -326,9 +327,10 @@ async function handleApi(request, env) {
 }
 
 export default {
-  async scheduled(_event, env, ctx) { ctx.waitUntil(Promise.allSettled([runRadar(env.DB),runDiscovery(env.DB),runQuality(env.DB)])); },
+  async scheduled(_event, env, ctx) { ctx.waitUntil(Promise.allSettled([runRadar(env.DB),runDiscovery(env.DB),runQuality(env.DB)]).then(results=>runNotifications(env,Date.now(),fetch,results))); },
   async fetch(request, env) {
     try {
+      if (/^\/api\/admin\/notifications(?:\/|$)/.test(new URL(request.url).pathname)) return await notificationApi(request, env, {authorized,json,error,readBody,containsSensitiveData});
       if (/^\/api\/admin\/personal(?:\/|$)/.test(new URL(request.url).pathname)) return await personalApi(request, env, {authorized,json,error,readBody,containsSensitiveData});
       if (/^\/api\/admin\/quality(?:\/|$)/.test(new URL(request.url).pathname)) return await qualityApi(request, env, {authorized,json,error,readBody,publicUrl,requireString,containsSensitiveData,normalizeDate,recordInput,validateRecordRelations,tagStatements,newId});
       if (/^\/api\/admin\/discovery(?:\/|$)/.test(new URL(request.url).pathname)) return await discoveryApi(request, env, {authorized,json,error,readBody,containsSensitiveData});
