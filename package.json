@@ -2,13 +2,18 @@
   "name": "us-offer-radar-1128",
   "version": "1.0.0",
   "private": true,
-  "description": "Static public-offer tracker deployed as Cloudflare Workers static assets",
+  "description": "Local phase-one development of a public-offer platform; production Workers Builds remains on main",
   "scripts": {
     "dev": "wrangler dev",
     "dry-run": "wrangler deploy --dry-run",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "phase1:migrate:local": "wrangler d1 migrations apply DB --local --persist-to .wrangler/phase1-local -c wrangler.local.toml -y",
+    "phase1:dev:local": "wrangler dev --local --ip 127.0.0.1 --persist-to .wrangler/phase1-local -c wrangler.local.toml",
+    "phase1:dry-run": "wrangler deploy --dry-run -c wrangler.local.toml --outdir .wrangler/dry-run-output",
+    "test": "node --test tests/*.test.js"
   },
   "devDependencies": {
     "wrangler": "4.169.0"
-  }
+  },
+  "type": "module"
 }
