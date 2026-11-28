@@ -3,7 +3,11 @@ export const SOURCES = Object.freeze({
  'fed-banking': {url:'https://www.federalreserve.gov/feeds/press_bcreg.xml',kind:'rss'},
  'irs-news': {url:'https://www.irs.gov/newsroom',kind:'page'},
  'fed-all': {url:'https://www.federalreserve.gov/feeds/press_all.xml',kind:'rss'},
- 'cfpb-news': {url:'https://www.consumerfinance.gov/about-us/newsroom/',kind:'page'}
+ 'cfpb-news': {url:'https://www.consumerfinance.gov/about-us/newsroom/',kind:'page'},
+ 'chase-offer': {url:'https://www.chase.com/personal/offers/chase-total-checking-account-offer',kind:'page'},
+ 'visible-deals': {url:'https://www.visible.com/m/deals',kind:'page'},
+ 'visible-trial': {url:'https://www.visible.com/m/legal/free-trial-terms',kind:'page'},
+ 'chase-secure': {url:'https://account.chase.com/consumer/banking/secure',kind:'page'}
 });
 const MAX_BYTES=1024*1024, INTERVAL=6*3600, RETRY=3600;
 export function allowedSource(source) {
@@ -44,7 +48,7 @@ async function fetchLimited(source,fetcher) {
  if(!allowedSource(source)) throw new Error('source_not_allowed');
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
  try {
-  const response=await fetcher(source.url,{redirect:'manual',signal:controller.signal,headers:{'User-Agent':'OverseasRadar/0.5 (public feed and page change monitor)','Accept':source.kind==='rss'?'application/rss+xml, application/xml, text/xml':'text/html'}});
+  const response=await fetcher(source.url,{redirect:'manual',signal:controller.signal,headers:{'User-Agent':'OverseasRadar/1.0 (public feed and page change monitor)','Accept':source.kind==='rss'?'application/rss+xml, application/xml, text/xml':'text/html'}});
   if(!response.ok) throw new Error('http_'+response.status);
   const type=response.headers.get('content-type')||'';
   if(source.kind==='rss'?!/xml|rss/i.test(type):!/text\/html/i.test(type)) throw new Error('unexpected_content_type');
@@ -66,7 +70,7 @@ export async function runRadar(db,fetcher=fetch,now=Math.floor(Date.now()/1000))
    else {
     const content=pageText(body);if(content.length<100)throw new Error('page_too_short');
     hash=await digest(content);
-    if(source.last_hash&&source.last_hash!==hash)items=[{title:source.name+'：页面内容发生变化，待人工核验',url:source.url,fingerprint:hash}];
+    if((source.last_hash&&source.last_hash!==hash)||(!source.last_hash&&/^(chase|visible)-/.test(source.id)))items=[{title:source.name+(source.last_hash?'：页面内容发生变化，待人工核验':'：首次监控，待人工核验'),url:source.url,fingerprint:hash}];
    }
    let count=0;
    if(items.length){

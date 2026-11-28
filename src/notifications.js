@@ -92,7 +92,7 @@ export async function runNotifications(env,now=Date.now(),fetcher=fetch,jobResul
 export async function recordScheduledFailure(env,job,now=Date.now()){
  if(!env.PRIVATE_DB)return;
  const s=await env.PRIVATE_DB.prepare('SELECT health FROM notification_settings WHERE id=1').first();
- if(s?.health)await insert(env.PRIVATE_DB,'job:'+job+':'+periods(now).today,'health',({radar:'监控任务',discovery:'搜索任务',quality:'链接检查',notifications:'通知任务'})[job]||'定时任务','定时任务异常退出，请查看 Cloudflare 日志。');
+ if(s?.health)await insert(env.PRIVATE_DB,'job:'+job+':'+periods(now).today,'health',({radar:'监控任务',discovery:'搜索任务',quality:'链接检查',notifications:'通知任务',intelligence:'正文与 AI 日报'})[job]||'定时任务','定时任务异常退出，请查看 Cloudflare 日志。');
 }
 export async function notificationApi(request,env,{authorized,json,error,readBody,containsSensitiveData}){
  if(!await authorized(request,env))return error(env.ADMIN_TOKEN?401:403,env.ADMIN_TOKEN?'unauthorized':'admin_not_configured');

@@ -1,3 +1,4 @@
+import {systemApi,jobs,runLogged} from "./system.js";
 import {assistantApi} from "./assistant.js";
 import {runNotifications,notificationApi,recordScheduledFailure} from "./notifications.js";
 import {personalApi} from "./personal.js";
@@ -329,12 +330,12 @@ async function handleApi(request, env) {
 
 export default {
   async scheduled(event, env, ctx) {
-    const jobs={"7 * * * *":["radar",()=>runRadar(env.DB)],"17 * * * *":["notifications",()=>runNotifications(env)],"27 * * * *":["discovery",()=>runDiscovery(env.DB)],"37 * * * *":["quality",()=>runQuality(env.DB)]};
-    const job=jobs[event.cron];if(!job)return;
-    ctx.waitUntil(Promise.resolve().then(job[1]).catch(async()=>{try{await recordScheduledFailure(env,job[0]);}catch{}throw Error('scheduled_job_failed');}));
+    const name={"7 * * * *":"radar","17 * * * *":"notifications","27 * * * *":"discovery","37 * * * *":"quality","47 * * * *":"intelligence"}[event.cron];if(!name)return;
+    ctx.waitUntil(Promise.resolve().then(()=>runLogged(env,name,jobs(env,containsSensitiveData)[name])).catch(async()=>{try{await recordScheduledFailure(env,name);}catch{}throw Error('scheduled_job_failed');}));
   },
   async fetch(request, env) {
     try {
+      if (/^\/api\/admin\/system(?:\/|$)/.test(new URL(request.url).pathname)) return await systemApi(request,env,{authorized,json,error,readBody,containsSensitiveData});
       if (/^\/api\/admin\/assistant(?:\/|$)/.test(new URL(request.url).pathname)) return await assistantApi(request, env, {authorized,json,error,readBody,containsSensitiveData});
       if (/^\/api\/admin\/notifications(?:\/|$)/.test(new URL(request.url).pathname)) return await notificationApi(request, env, {authorized,json,error,readBody,containsSensitiveData});
       if (/^\/api\/admin\/personal(?:\/|$)/.test(new URL(request.url).pathname)) return await personalApi(request, env, {authorized,json,error,readBody,containsSensitiveData});
