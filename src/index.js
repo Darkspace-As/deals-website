@@ -1,3 +1,4 @@
+import {personalApi} from "./personal.js";
 import {runQuality,qualityApi,effectiveStatus} from "./quality.js";
 import {runDiscovery,discoveryApi} from "./discovery.js";
 import {runRadar,radarApi} from "./radar.js";
@@ -328,6 +329,7 @@ export default {
   async scheduled(_event, env, ctx) { ctx.waitUntil(Promise.allSettled([runRadar(env.DB),runDiscovery(env.DB),runQuality(env.DB)])); },
   async fetch(request, env) {
     try {
+      if (/^\/api\/admin\/personal(?:\/|$)/.test(new URL(request.url).pathname)) return await personalApi(request, env, {authorized,json,error,readBody,containsSensitiveData});
       if (/^\/api\/admin\/quality(?:\/|$)/.test(new URL(request.url).pathname)) return await qualityApi(request, env, {authorized,json,error,readBody,publicUrl,requireString,containsSensitiveData,normalizeDate,recordInput,validateRecordRelations,tagStatements,newId});
       if (/^\/api\/admin\/discovery(?:\/|$)/.test(new URL(request.url).pathname)) return await discoveryApi(request, env, {authorized,json,error,readBody,containsSensitiveData});
       if (/^\/api\/admin\/radar(?:\/|$)/.test(new URL(request.url).pathname)) return await radarApi(request, env, {authorized,json,error,readBody});
