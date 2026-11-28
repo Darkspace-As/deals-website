@@ -77,3 +77,7 @@ TEST_ADMIN_TOKEN=test-only-token-abcdefghijklmnopqrstuvwxyz-0123456789 python3 t
 ## 构建、部署与费用
 
 `npm run phase1:dry-run` 使用本地配置检查打包，不上传 Worker；它不是生产部署验证。`npm run deploy` 是真实 Cloudflare 部署命令。正式部署采用原有 Workers Builds（`main`），先运行 `npm test`；禁止部署本地占位配置。首次迁移已在远端执行，后续新增迁移须在部署前单独审查和执行。生产发布后的状态以 Cloudflare 构建结果及实际 API 检查为准。未开通任何额外收费搜索或 AI 服务；实际账户套餐与用量以 Cloudflare 账单为准。
+
+## V0.4 情报雷达（第一批来源）
+
+新增 `/radar.html` 管理页及 `/api/admin/radar` 系列接口，使用既有 ADMIN_TOKEN。`0004_radar.sql` 必须先迁移。Cron 每小时 17 分检查到期来源，各来源通常间隔 6 小时，失败指数退避；仅允许代码中两个固定官方 HTTPS 地址，拒绝重定向、限制响应 1 MiB 和超时 12 秒。RSS 每次最多读取 20 条同源链接，URL 指纹去重；IRS 页面首次保存文本指纹作为基线，之后仅生成变化待审提示。网页动态内容可能产生误报，RSS 解析仅支持基本 RSS item 格式。管理员可暂停/恢复、触发到期检查、标记审核或忽略。审核不自动发布，正式记录仍由管理员手工录入。尚不支持任意 URL、Atom、全文比对、历史快照、通用自动搜索。无新增收费 API。生产密钥由所有者在 Cloudflare Variables and Secrets 设置，不写入 Git。部署前先应用 0004，验证测试及云端日志。
