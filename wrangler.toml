@@ -22,7 +22,7 @@ database_id = "d971051f-469e-4783-9f36-66f9174982b9"
 migrations_dir = "private-migrations"
 
 [triggers]
-crons = ["7 * * * *", "17 * * * *", "27 * * * *", "37 * * * *", "47 * * * *"]
+crons = ["7,17,27,37,47 * * * *"]
 
 [ai]
 binding = "AI"

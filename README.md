@@ -137,3 +137,7 @@ flowchart TD
 [在线体验](https://us-offer-radar-1128.abyssinian-pulsar.workers.dev) · [开发日志](docs/CHANGELOG.md)
 
 </div>
+
+
+### 定时任务
+五个原有每小时任务保持 UTC 07、17、27、37、47 分钟执行；合并为一个 Cron 表达式，按 scheduledTime 的 UTC 分钟分发，兼容部署期间的原有表达式。

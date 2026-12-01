@@ -328,9 +328,16 @@ async function handleApi(request, env) {
   return error(404, "not_found");
 }
 
+export function scheduledJobName(event) {
+  const legacy={"7 * * * *":"radar","17 * * * *":"notifications","27 * * * *":"discovery","37 * * * *":"quality","47 * * * *":"intelligence"};
+  if(Object.hasOwn(legacy,event.cron))return legacy[event.cron];
+  if(event.cron!=="7,17,27,37,47 * * * *"||!Number.isFinite(event.scheduledTime))return null;
+  return ({7:"radar",17:"notifications",27:"discovery",37:"quality",47:"intelligence"})[new Date(event.scheduledTime).getUTCMinutes()]||null;
+}
+
 export default {
   async scheduled(event, env, ctx) {
-    const name={"7 * * * *":"radar","17 * * * *":"notifications","27 * * * *":"discovery","37 * * * *":"quality","47 * * * *":"intelligence"}[event.cron];if(!name)return;
+    const name=scheduledJobName(event);if(!name)return;
     ctx.waitUntil(Promise.resolve().then(()=>runLogged(env,name,jobs(env,containsSensitiveData)[name])).catch(async()=>{try{await recordScheduledFailure(env,name);}catch{}throw Error('scheduled_job_failed');}));
   },
   async fetch(request, env) {
