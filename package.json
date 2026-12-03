@@ -2,7 +2,7 @@
   "name": "us-offer-radar-1128",
   "version": "1.0.0",
   "private": true,
-  "description": "Local phase-one development of a public-offer platform; production Workers Builds remains on main",
+  "description": "Overseas Radar V1.0 RC1 — hibernated personal intelligence workspace",
   "scripts": {
     "dev": "wrangler dev",
     "dry-run": "wrangler deploy --dry-run",
@@ -15,7 +15,11 @@
     "pretest": "npm run pwa:icons",
     "predev": "npm run pwa:icons",
     "predeploy": "npm run pwa:icons",
-    "predry-run": "npm run pwa:icons"
+    "predry-run": "npm run pwa:icons",
+    "hibernate": "node scripts/cloud-lifecycle.mjs hibernate",
+    "restore": "node scripts/cloud-lifecycle.mjs restore",
+    "status": "node scripts/cloud-lifecycle.mjs status",
+    "backup": "node scripts/cloud-lifecycle.mjs backup"
   },
   "devDependencies": {
     "wrangler": "4.169.0"
