@@ -14,7 +14,7 @@
 ![Platform](https://img.shields.io/badge/Platform-Web%20%2F%20PWA-475569?style=flat-square)
 [![Tests](https://img.shields.io/badge/Last%20build-65%20tests-15803d?style=flat-square)](docs/PROJECT_STATUS.md)
 
-[**在线体验**](https://us-offer-radar-1128.abyssinian-pulsar.workers.dev) · [功能导航](#功能导航) · [快速开始](#快速开始) · [开发日志](docs/CHANGELOG.md)
+[**休眠与恢复指南**](docs/HIBERNATION.md) · [功能导航](#功能导航) · [快速开始](#快速开始) · [开发日志](docs/CHANGELOG.md)
 
 </div>
 
@@ -26,7 +26,13 @@
 
 与单纯的优惠列表不同，海外雷达将公开资源、自动化情报、私人收藏和系统运维组织在统一的工作区中，采用简洁的黑白灰界面，支持桌面、移动设备以及 PWA。
 
-> 当前版本为 **V1.0 RC1（正式版候选）**。主要功能已部署，五项自动任务已实际持续运行。自 2026-12-03 起阶段性暂停开发，线上服务保留；稳定版验收及外部服务仍有待完成事项。详见 [项目状态](docs/PROJECT_STATUS.md) 与 [后续路线图](docs/ROADMAP.md)。封面为界面示意，而非实机截图。
+> 当前版本为 **V1.0 RC1（正式版候选）**。主要功能已部署并实际运行过。自 2026-12-03 起开发与云端业务均进入休眠：公开入口、预览入口和 Cron 已关闭，构建路径已排除全部变更；代码、Worker、两个 D1 与密钥保留。稳定版验收及外部服务仍有待完成事项。详见 [项目状态](docs/PROJECT_STATUS.md) 与 [后续路线图](docs/ROADMAP.md)。封面为界面示意，而非实机截图。
+
+## 当前状态：休眠封存
+
+[![Status](https://img.shields.io/badge/Status-Hibernated-71717a?style=flat-square)](docs/HIBERNATION.md)
+
+网站暂不可访问，后台采集暂停。恢复无需重建应用或数据库。两个完整 SQL 导出已生成，独立文件仍需所有者保存并验收。详细操作见 [休眠与恢复指南](docs/HIBERNATION.md)。
 
 ## 核心功能
 
@@ -55,11 +61,11 @@
 <tr><td><a href="https://us-offer-radar-1128.abyssinian-pulsar.workers.dev/system.html">系统中心</a></td><td>健康检查、联网搜索及备份</td></tr>
 </table>
 
-首页可直接访问，其他工作区需要管理员授权。
+上述为恢复后的原地址；当前所有入口已关闭。恢复后首页无需授权，其他工作区需要管理员授权。
 
 ## 快速开始
 
-### 在线使用
+### 恢复运行后在线使用
 
 1. 打开 [海外雷达](https://us-offer-radar-1128.abyssinian-pulsar.workers.dev)。
 2. 浏览公开资源，或通过导航进入对应工作区。
@@ -114,12 +120,13 @@ flowchart TD
 | `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | 可选 Telegram 通知 |
 | `RESEND_API_KEY` / `NOTIFY_EMAIL_FROM` / `NOTIFY_EMAIL_TO` | 可选邮件通知 |
 
-外部搜索与推送需要自行配置并核对套餐，不保证免费。长期独立自动备份尚未接入 R2。正式生产部署沿用 GitHub main 分支的 Workers Builds；克隆后自行部署必须修改 `wrangler.toml` 中的账户资源绑定，不应直接使用本仓库的生产配置。
+外部搜索与推送需要自行配置并核对套餐，不保证免费。长期独立自动备份尚未接入 R2。正式生产部署沿用 GitHub main 分支的 Workers Builds（休眠期已排除全部路径，默认配置也保持关闭）；克隆后自行部署必须修改 `wrangler.toml` 中的账户资源绑定，不应直接使用本仓库的生产配置。
 
 ## 文档与开发记录
 
 | 文档 | 内容 |
 | --- | --- |
+| [云端休眠与恢复](docs/HIBERNATION.md) | 实际关闭状态、备份、恢复脚本与手机操作指南 |
 | [项目状态与封存记录](docs/PROJECT_STATUS.md) | 已交付能力、真实运行快照与验收缺口 |
 | [后续路线图](docs/ROADMAP.md) | 优先级、未来版本与验收标准 |
 | [运维交接](docs/HANDOVER.md) | 恢复开发、部署、备份及故障排查 |
@@ -137,10 +144,10 @@ flowchart TD
 
 **Overseas Radar** · 让海外信息更容易发现、理解与管理。
 
-[在线体验](https://us-offer-radar-1128.abyssinian-pulsar.workers.dev) · [开发日志](docs/CHANGELOG.md)
+[休眠与恢复](docs/HIBERNATION.md) · [开发日志](docs/CHANGELOG.md)
 
 </div>
 
 
 ### 定时任务
-五个原有每小时任务保持 UTC 07、17、27、37、47 分钟执行；合并为一个 Cron 表达式，按 scheduledTime 的 UTC 分钟分发，兼容部署期间的原有表达式。
+恢复后五个原有每小时任务按 UTC 07、17、27、37、47 分钟执行；合并为一个 Cron 表达式，按 scheduledTime 的 UTC 分钟分发，兼容部署期间的原有表达式。目前 Cron 已清空。
