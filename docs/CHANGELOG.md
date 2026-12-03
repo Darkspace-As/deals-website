@@ -2,7 +2,14 @@
 
 本文件按版本维护简明开发记录。完整原始开发说明原样归档于 [development-history.md](development-history.md)，历史描述反映当时状态，并非当前配置指引。
 
-## 2026-12-03 — 阶段性封存
+## 2026-12-03 — 云端休眠封存（最终交接）
+
+- 所有者明确要求关闭网站与后台任务；Cloudflare API确认 workers.dev、预览入口均关闭，Cron已清空，Workers Builds排除全部路径（普通推送不构建，存在官方文档列出的例外）。
+- 保留Worker、两库、AI绑定、管理员Secret和GitHub连接；未删除资源或开通付费服务。默认Wrangler配置休眠，独立保存正常运行配置。
+- 两库quick_check通过，完整SQL导出成功；当前环境无法下载到独立存储，需所有者保存或使用备份命令重新导出。未完成真实恢复演练。
+- 新增 [云端休眠与快速恢复](HIBERNATION.md)、npm status/backup/hibernate/restore 命令与模拟API回归测试；更新中英文README及交接文档。产品仍为V1.0 RC1。
+
+## 2026-12-03 — 阶段性封存（休眠前历史）
 
 - 开发暂停，保留生产网站、两个数据库和自动化任务，不设置 GitHub 仓库只读归档。
 - 封存前最新成功业务构建提交 `5ccd2d85468229f914bedeb4de50da398337043b`，构建记录65项测试；五个执行时间合并为一个Cron表达式，按UTC分钟独立分发。
