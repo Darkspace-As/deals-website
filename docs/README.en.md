@@ -8,7 +8,7 @@
 
 [简体中文](../README.md) · English
 
-[Live workspace](https://us-offer-radar-1128.abyssinian-pulsar.workers.dev) · [Changelog](CHANGELOG.md)
+[Hibernation and recovery](HIBERNATION.md) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -16,7 +16,7 @@
 
 Overseas Radar is a personal web intelligence workspace built on Cloudflare Workers and D1. It brings together public financial resources, banking offers, mobile plans, eSIM information and public policy updates, with a private library and AI-assisted analysis.
 
-The current release is **V1.0 RC1**, not a fully certified production release. Feature development is paused as of 2026-12-03; the deployed service and scheduled jobs remain in operation. See [project status](PROJECT_STATUS.md), [roadmap](ROADMAP.md), and [handover](HANDOVER.md) (Chinese). The cover is an illustration rather than a live screenshot.
+The current release is **V1.0 RC1**, not a fully certified production release. Feature development and cloud operations are paused as of 2026-12-03. Public and preview URLs and Cron are disabled; automatic builds exclude all paths. The Worker, both D1 databases and secrets remain. See [project status](PROJECT_STATUS.md), [roadmap](ROADMAP.md), and [handover](HANDOVER.md) (Chinese). The cover is an illustration rather than a live screenshot.
 
 ## Features
 
@@ -30,7 +30,7 @@ The current release is **V1.0 RC1**, not a fully certified production release. F
 
 ## Get started
 
-Visit the [live workspace](https://us-offer-radar-1128.abyssinian-pulsar.workers.dev). The public catalog requires no login; administrative workspaces require the configured ADMIN_TOKEN. On iPhone, open the website in Safari and choose Share → Add to Home Screen.
+After restoring service, visit the [workspace](https://us-offer-radar-1128.abyssinian-pulsar.workers.dev). The public catalog requires no login; administrative workspaces require the configured ADMIN_TOKEN. On iPhone, open the website in Safari and choose Share → Add to Home Screen.
 
 See the [Chinese README](../README.md) for the full page directory, local development commands, deployment configuration and project architecture.
 
@@ -41,6 +41,8 @@ The RC1 build passed 64 automated tests. Both databases passed integrity checks,
 External services are optional and require configuration. The private workspace is single-admin, not end-to-end encrypted. Do not store identity numbers, banking credentials, passwords or verification codes. All offers and policy interpretations must be verified against original official sources.
 
 ## Documentation
+
+- [Hibernation and recovery (Chinese)](HIBERNATION.md): current controls, backup and recovery commands. SQL exports were generated; independent local saving and restoration have not been verified.
 
 - [Version changelog](CHANGELOG.md)
 - [Complete archived development history](development-history.md)

@@ -1,7 +1,8 @@
 name = "us-offer-radar-1128"
 main = "src/index.js"
 compatibility_date = "2026-11-28"
-workers_dev = true
+workers_dev = false
+preview_urls = false
 keep_vars = true
 
 [assets]
@@ -22,7 +23,7 @@ database_id = "d971051f-469e-4783-9f36-66f9174982b9"
 migrations_dir = "private-migrations"
 
 [triggers]
-crons = ["7,17,27,37,47 * * * *"]
+crons = []
 
 [ai]
 binding = "AI"
