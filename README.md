@@ -12,7 +12,7 @@
 ![Cloudflare](https://img.shields.io/badge/Cloudflare-Workers-F38020?style=flat-square)
 ![Database](https://img.shields.io/badge/Database-D1-475569?style=flat-square)
 ![Platform](https://img.shields.io/badge/Platform-Web%20%2F%20PWA-475569?style=flat-square)
-[![Tests](https://img.shields.io/badge/Last%20verified-64%2F64%20tests-15803d?style=flat-square)](docs/CHANGELOG.md)
+[![Tests](https://img.shields.io/badge/Last%20build-65%20tests-15803d?style=flat-square)](docs/PROJECT_STATUS.md)
 
 [**在线体验**](https://us-offer-radar-1128.abyssinian-pulsar.workers.dev) · [功能导航](#功能导航) · [快速开始](#快速开始) · [开发日志](docs/CHANGELOG.md)
 
@@ -26,7 +26,7 @@
 
 与单纯的优惠列表不同，海外雷达将公开资源、自动化情报、私人收藏和系统运维组织在统一的工作区中，采用简洁的黑白灰界面，支持桌面、移动设备以及 PWA。
 
-> 当前版本为 **V1.0 RC1（正式版候选）**。主要功能已部署；部分自动任务、外部服务和完整安全验收仍在完善中。封面为界面示意，而非实机截图。
+> 当前版本为 **V1.0 RC1（正式版候选）**。主要功能已部署，五项自动任务已实际持续运行。自 2026-12-03 起阶段性暂停开发，线上服务保留；稳定版验收及外部服务仍有待完成事项。详见 [项目状态](docs/PROJECT_STATUS.md) 与 [后续路线图](docs/ROADMAP.md)。封面为界面示意，而非实机截图。
 
 ## 核心功能
 
@@ -120,6 +120,9 @@ flowchart TD
 
 | 文档 | 内容 |
 | --- | --- |
+| [项目状态与封存记录](docs/PROJECT_STATUS.md) | 已交付能力、真实运行快照与验收缺口 |
+| [后续路线图](docs/ROADMAP.md) | 优先级、未来版本与验收标准 |
+| [运维交接](docs/HANDOVER.md) | 恢复开发、部署、备份及故障排查 |
 | [开发日志](docs/CHANGELOG.md) | 每个版本的变更、测试及 PR |
 | [完整开发历史](docs/development-history.md) | 原 README 全文原样归档 |
 | [English](docs/README.en.md) | 英文项目介绍 |
