@@ -16,7 +16,7 @@
 
 Overseas Radar is a personal web intelligence workspace built on Cloudflare Workers and D1. It brings together public financial resources, banking offers, mobile plans, eSIM information and public policy updates, with a private library and AI-assisted analysis.
 
-The current release is **V1.0 RC1**, not a fully certified production release. The cover is an illustration rather than a live screenshot.
+The current release is **V1.0 RC1**, not a fully certified production release. Feature development is paused as of 2026-12-03; the deployed service and scheduled jobs remain in operation. See [project status](PROJECT_STATUS.md), [roadmap](ROADMAP.md), and [handover](HANDOVER.md) (Chinese). The cover is an illustration rather than a live screenshot.
 
 ## Features
 
@@ -36,7 +36,7 @@ See the [Chinese README](../README.md) for the full page directory, local develo
 
 ## Status and limitations
 
-The RC1 build passed 64 automated tests. Both databases passed integrity checks, and the homepage and system center loaded in a real cloud browser. The replacement Gemma 4 model passed a live inference test. Some scheduled workflows, authenticated end-to-end browser operations, iPhone installation, external search and delivery, long-term independent backups and comprehensive security testing still require validation.
+The RC1 build passed 64 automated tests. Both databases passed integrity checks, and the homepage and system center loaded in a real cloud browser. The replacement Gemma 4 model passed a live inference test. The five scheduled jobs have since recorded 533 executions in total, with their latest results OK; 92 notifications and 41 extracted policy documents or abstracts were recorded at the freeze checkpoint. Authenticated end-to-end browser operations, iPhone installation, external search and delivery, long-term independent backups and comprehensive security testing still require validation.
 
 External services are optional and require configuration. The private workspace is single-admin, not end-to-end encrypted. Do not store identity numbers, banking credentials, passwords or verification codes. All offers and policy interpretations must be verified against original official sources.
 
