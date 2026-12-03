@@ -19,7 +19,7 @@ export async function inspect(request=api){
  const [urls,schedules,list,settings,domains]=await Promise.all([request('GET',worker+'/subdomain'),request('GET',worker+'/schedules'),request('GET',triggers),request('GET',worker+'/settings'),request('GET',root+'/workers/domains?service='+WORKER)]);
  if(list.length!==1||list[0].trigger_uuid!==TRIGGER||JSON.stringify(list[0].branch_includes)!=='["main"]'||JSON.stringify(list[0].path_includes)!=='["*"]'||list[0].branch_excludes?.length)throw Error('Build trigger changed; inspect manually');
  if(domains.length)throw Error('Custom domains exist; inspect manually');
- for(const [name,id] of Object.entries(expected)){const b=settings.bindings.find(x=>x.name===name&&x.type==='d1');if(!b||((b.id||b.database_id)&& (b.id||b.database_id)!==id))throw Error('D1 binding changed: '+name);}
+ for(const [name,id] of Object.entries(expected)){const b=settings.bindings.find(x=>x.name===name&&x.type==='d1');if(!b||(b.id||b.database_id)!==id)throw Error('D1 binding changed: '+name);}
  if(!settings.bindings.some(x=>x.name==='ADMIN_TOKEN'&&x.type==='secret_text'))throw Error('ADMIN_TOKEN is missing');
  return {urls,schedules:schedules.schedules,trigger:list[0],bindings:settings.bindings};
 }
@@ -40,12 +40,12 @@ export async function change(mode,request=api,{resumeBuilds=false}={}){
  if(mode==='restore'&&(!s.enabled||!s.previews||s.crons.join()!==CRON||resumeBuilds&&s.buildPaths.length))throw Error('Restore verification failed');
  return {before:state(before),after:s};
 }
-function localMode(mode){
+function localMode(mode,write=true){
  const path=join(here,'wrangler.toml'),active=readFileSync(join(here,'wrangler.active.toml'),'utf8');
  const sleep=active.replace(/^workers_dev = true$/m,'workers_dev = false').replace(/^preview_urls = true$/m,'preview_urls = false').replace(/^crons = \["7,17,27,37,47 \* \* \* \*"\]$/m,'crons = []');
  if(!sleep.includes('workers_dev = false')||!sleep.includes('preview_urls = false')||!sleep.includes('crons = []'))throw Error('Active config changed; inspect manually');
  const current=readFileSync(path,'utf8');if(current!==active&&current!==sleep)throw Error('Local config has changes; refusing overwrite');
- writeFileSync(path,mode==='restore'?active:sleep);
+ if(write)writeFileSync(path,mode==='restore'?active:sleep);
 }
 function run(args){const r=spawnSync(process.execPath,[join(here,'node_modules/wrangler/bin/wrangler.js'),...args],{stdio:'inherit',cwd:here,env:{...process.env,CLOUDFLARE_ACCOUNT_ID:ACCOUNT}});if(r.error||r.status!==0)throw Error('Wrangler failed');}
 async function backup(){
@@ -71,6 +71,6 @@ async function main(){
  if(args.includes('--config-only')){localMode(mode);console.log('Local Wrangler configuration updated; cloud unchanged. Commit it to main only when intended.');return;}
  if(!args.includes('--apply'))throw Error('No changes made. Add --apply to explicitly change production.');
  if(args.includes('--resume-builds'))throw Error('Restore automatic builds separately in Cloudflare after committing the active config to main.');
- const result=await change(mode);localMode(mode);console.log(JSON.stringify(result,null,2));console.log('Commit local Wrangler config to main to keep desired state on future deploys. Build filter remains unchanged on restore; remove * from excludes manually after active config is committed.');
+ localMode(mode,false);const result=await change(mode);localMode(mode);console.log(JSON.stringify(result,null,2));console.log('Commit local Wrangler config to main to keep desired state on future deploys. Build filter remains unchanged on restore; remove * from excludes manually after active config is committed.');
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href)main().catch(e=>{console.error(e.message);process.exitCode=1;});
