@@ -51,3 +51,9 @@ status只读；backup通过Wrangler分别导出两个库，保存到本机 ~/.ov
 - 未来版本按 [ROADMAP](ROADMAP.md)，现有验收缺口仍保留，当前不是正式稳定版。
 
 参考： [Workers build watch paths](https://developers.cloudflare.com/workers/ci-cd/builds/build-watch-paths/) · [Wrangler configuration](https://developers.cloudflare.com/workers/wrangler/configuration/) · [D1 commands](https://developers.cloudflare.com/workers/wrangler/commands/d1/)。
+
+## 最终核验记录
+
+- PR #14 已合并（`4ea786f2c4a5410586f296ae2a99a4d325511f6d`），默认配置、活动配置、休眠脚本及测试文件均从 main 重新读取并比对 Git blob SHA；原开发历史文件未修改。
+- 使用 Node.js 22.16.0 运行仓库原样复制的 `tests/cloud-lifecycle.test.js`：3/3 通过；本地 `restore --config-only` / `hibernate --config-only` 往返后与原配置 SHA 完全一致。没有实际重新开启生产站点；未重新运行全部业务测试或真实本机 SQL 下载命令。
+- PR合并后云端检查：workers.dev=false、预览=false、Cron=[]，最新构建仍为休眠前构建 ef20c3e2-d0b3-4738-bbf2-54f9ae69c920，无部署钩子。生产保留版本 c0605d5c-00d1-470d-9e61-fc231e618f97（100%）及原五个绑定；普通合并未触发构建。配置传播及长期运行用量未持续监测。
