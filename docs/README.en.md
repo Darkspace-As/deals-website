@@ -1,49 +1,27 @@
-<div align="center">
-
-<img src="assets/cover.svg" alt="Overseas Radar illustrative desktop and mobile interface" width="100%">
-
 # Overseas Radar
 
-**Discover overseas resources. Track important changes. Build your personal intelligence library.**
+Find banking offers, mobile plans, eSIMs and tax updates. Check the original sources, compare options and keep private notes in a single-admin workspace.
 
-[简体中文](../README.md) · English
+**Development is frozen. Production remains offline.** [Progress](PROJECT_STATUS.md) · [Roadmap](ROADMAP.md) · [简体中文](../README.md)
 
-[Hibernation and recovery](HIBERNATION.md) · [Changelog](CHANGELOG.md)
+## Run locally
 
-</div>
+Install Git and Node.js 24. The sandbox uses two local databases and mock services. No Cloudflare account or live credentials are required.
 
-## Overview
+```bash
+git clone https://github.com/Darkspace-As/deals-website.git
+cd deals-website
+npm ci
+npm run local:init
+npm run dev
+```
 
-Overseas Radar is a personal web intelligence workspace built on Cloudflare Workers and D1. It brings together public financial resources, banking offers, mobile plans, eSIM information and public policy updates, with a private library and AI-assisted analysis.
+Open the address printed in the terminal, usually [http://127.0.0.1:8787](http://127.0.0.1:8787). Run `npm run dev` in the same directory next time. Press `Ctrl+C` to stop.
 
-Development resumed on 2026-12-24. V1.0 RC1 remains under review. Production stays hibernated. Follow the [staged recovery checklist](RECOVERY.md) before any cloud changes. For a local sandbox use Node 24, npm ci, npm run local:init and npm run dev. The sandbox uses synthetic credentials and mock services.
+## Try the workspace
 
-## Features
+1. Search for `eSIM` on the public home page. Filter by category and check prices and conditions at the source.
+2. Open **我的资源库** (My Library). Enter the local demo token `synthetic-only-administrator-token-0000` and select **登录私人空间**. Search for `eSIM` under **搜索与收藏** and select **收藏**. Clear the search, run it again and save a second catalog entry.
+3. Compare two to four saved catalog entries, write a private note and select **导出 Markdown** to save a copy.
 
-- Public catalog, categories, tags, search and source links.
-- Scheduled RSS and fixed-source monitoring, keyword subscriptions and Federal Register discovery.
-- Manual verification, link checks, expiry dates, history and candidate review.
-- Private bookmarks, folders, notes, tracking, comparison and Markdown export.
-- Notifications, daily and weekly digests, optional Telegram and email adapters.
-- AI-assisted Q&A, translation, summarization, categorization and duplicate suggestions using Workers AI.
-- System health, manual task execution, data export and a responsive PWA with light and dark appearances.
-
-## Get started
-
-After restoring service, visit the [workspace](https://us-offer-radar-1128.abyssinian-pulsar.workers.dev). The public catalog requires no login; administrative workspaces require the configured ADMIN_TOKEN. On iPhone, open the website in Safari and choose Share → Add to Home Screen.
-
-See the [Chinese README](../README.md) for the full page directory, local development commands, deployment configuration and project architecture.
-
-## Status and limitations
-
-At the historical RC1 checkpoint, the build passed 64 automated tests. Both databases passed integrity checks, and the homepage and system center loaded in a real cloud browser. The replacement Gemma 4 model passed a live inference test. The five scheduled jobs have since recorded 533 executions in total, with their latest results OK; 92 notifications and 41 extracted policy documents or abstracts were recorded at the freeze checkpoint. Authenticated end-to-end browser operations, iPhone installation, external search and delivery, long-term independent backups and comprehensive security testing still require validation.
-
-External services are optional and require configuration. The private workspace is single-admin, not end-to-end encrypted. Do not store identity numbers, banking credentials, passwords or verification codes. All offers and policy interpretations must be verified against original official sources.
-
-## Documentation
-
-- [Hibernation and recovery (Chinese)](HIBERNATION.md): current controls, backup and recovery commands. SQL exports were generated; independent local saving and restoration have not been verified.
-
-- [Version changelog](CHANGELOG.md)
-- [Complete archived development history](development-history.md)
-
+Sign in again when changing workspaces. Use fictional details and keep exports private. Invited testers can follow the [iPhone and iPad guide](STAGING.md) in Chinese.
