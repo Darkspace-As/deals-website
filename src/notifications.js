@@ -48,7 +48,7 @@ async function report(db,p){
  const out=await Promise.all(queries.map(async ([q,l])=>l+'：'+(await db.prepare(q).bind(p.start,p.end).first()).n));
  return out.join('\n')+'\n统计区间：'+p.start+' 至 '+p.end+' UTC（对应北京时间自然日/周）。候选信息不等于已核验。';
 }
-export async function runNotifications(env,now=Date.now(),fetcher=fetch,jobResults=[]){
+export async function runNotifications(env,now=Date.now(),fetcher=fetch,jobResults=[],owns=()=>true){
  const db=env.PRIVATE_DB,pub=env.DB;if(!db||!pub)throw Error('database_unavailable');
  const s=await db.prepare('SELECT * FROM notification_settings WHERE id=1').first(),p=periods(now),since=sqlTime(now-7*DAY);
  let count=0,backlog=false;
@@ -105,33 +105,51 @@ export async function runNotifications(env,now=Date.now(),fetcher=fetch,jobResul
   }
   if(s.daily&&p.hour>=8){const key='daily:'+p.daily.key;if(!await db.prepare('SELECT id FROM notifications WHERE event_key=?').bind(key).first())add(key,'daily',p.daily.key+' 情报日报',await report(pub,p.daily));}
   if(s.weekly&&p.weekday===1&&p.hour>=8){const key='weekly:'+p.weekly.key;if(!await db.prepare('SELECT id FROM notifications WHERE event_key=?').bind(key).first())add(key,'weekly',p.weekly.key+' 起一周情报周报',await report(pub,p.weekly));}
-  // Bound each JSON payload and avoid rewriting the AUTOINCREMENT sequence
-  // for already-notified rows during overlapping seven-day sweeps.
+  // Queue at most one reminder per enabled channel *before* inserting the
+  // events, in the same PRIVATE_DB transaction. A crash can leave queued
+  // work, but never an inserted event with a lost reminder or cursor.
+  const key='push:'+p.today;
+  const enabled=channels.filter(channel=>s[channel]&&configured(env,channel));
+  const keys=JSON.stringify(pending.map(row=>row[0]));
+  const queue=pending.length?enabled.map(channel=>db.prepare(`
+    INSERT INTO notification_deliveries(event_key,channel,status)
+    SELECT ?,?,'queued' FROM notification_settings
+    WHERE id=1 AND ${channel}=1
+      AND NOT EXISTS(SELECT 1 FROM notification_deliveries WHERE event_key=? AND channel=?)
+      AND EXISTS(SELECT 1 FROM json_each(?) e WHERE NOT EXISTS(
+       SELECT 1 FROM notifications WHERE event_key=e.value))
+    ON CONFLICT(event_key,channel) DO NOTHING`).bind(key,channel,key,channel,keys)):[];
+  const inserts=[];
   for(let i=0;i<pending.length;i+=100){
    const part=JSON.stringify(pending.slice(i,i+100));
-   const r=await db.prepare(`INSERT OR IGNORE INTO notifications(event_key,kind,title,body)
+   inserts.push(db.prepare(`INSERT OR IGNORE INTO notifications(event_key,kind,title,body)
     SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]'),
      json_extract(value,'$[2]'),json_extract(value,'$[3]') FROM json_each(?)
-    WHERE NOT EXISTS(SELECT 1 FROM notifications WHERE event_key=json_extract(value,'$[0]'))`).bind(part).run();
-   count+=r.meta?.changes||0;
+    WHERE NOT EXISTS(SELECT 1 FROM notifications WHERE event_key=json_extract(value,'$[0]'))`).bind(part));
   }
-  for(const cursor of cursors)await cursor.run();
-  // Only an explicit same-day 429 may be retried, once, on a later run.
-  for(const channel of channels)if(s[channel]&&configured(env,channel)){
-   const key='push:'+p.today;
-   let claim;
-   if(count)claim=await db.prepare("INSERT OR IGNORE INTO notification_deliveries(event_key,channel,status) VALUES (?,?,'sending')").bind(key,channel).run();
-   if(!claim?.meta?.changes){
-    claim=await db.prepare(`UPDATE notification_deliveries SET status='sending',attempts=attempts+1
-     WHERE event_key=? AND channel=? AND status='rejected_429' AND attempts=1
-     AND created_at<=datetime(?,'-1 hour')`).bind(key,channel,sqlTime(now)).run();
-   }
+  const statements=[...queue,...inserts,...cursors];
+  if(!await owns())return {count,backlog,delivery,warning:true};
+  if(statements.length){
+   const results=await db.batch(statements);
+   for(const r of results.slice(queue.length,queue.length+inserts.length))count+=r.meta?.changes||0;
+  }
+  for(const channel of enabled){
+   if(!await owns())return {count,backlog,delivery,warning:true};
+   // Claim only unsent work or a single known rejection. Never replay an
+   // interrupted send: the provider may already have accepted it.
+   const claim=await db.prepare(`UPDATE notification_deliveries
+    SET status='sending',created_at=CASE WHEN status='queued' THEN ? ELSE created_at END,
+        attempts=attempts+(status='rejected_429')
+    WHERE event_key=? AND channel=? AND attempts=1
+      AND (status='queued' OR (status='rejected_429' AND created_at<=datetime(?,'-1 hour')))
+      AND EXISTS(SELECT 1 FROM notification_settings WHERE id=1 AND ${channel}=1)`)
+     .bind(sqlTime(now),key,channel,sqlTime(now)).run();
    if(!claim.meta?.changes)continue;
    const status=await deliver(env,channel,fetcher);
    await db.prepare("UPDATE notification_deliveries SET status=? WHERE event_key=? AND channel=? AND status='sending'").bind(status,key,channel).run();
    delivery.push({channel,status});
   }
-  const warning=delivery.some(d=>d.status!=='accepted');
+  const warning=channels.some(c=>s[c]&&!configured(env,c))||delivery.some(d=>d.status!=='accepted');
   await db.prepare("INSERT INTO notification_runs(outcome,new_count) VALUES (?,?)").bind(warning?'check_delivery':backlog?'backlog':'ok',count).run();
   return {count,backlog,delivery,warning};
  }catch{await db.prepare("INSERT INTO notification_runs(outcome,new_count) VALUES ('error',?)").bind(count).run();throw Error('notification_run_failed');}
@@ -165,8 +183,15 @@ export async function notificationApi(request,env,{run,authorized,json,error,rea
   const fields=[...switches,'keyword','category','expiry_days'];
   if(!b||typeof b!=='object'||Array.isArray(b)||Object.keys(b).length!==fields.length||!switches.every(k=>typeof b[k]==='boolean')||!['keyword','category'].every(k=>typeof b[k]==='string'&&b[k].length<=100&&!containsSensitiveData(b[k]))||!Number.isInteger(b.expiry_days)||b.expiry_days<1||b.expiry_days>30)return error(400,'invalid_field');
   if(channels.some(c=>b[c]&&!configured(env,c)))return error(400,'channel_not_configured');
-  await db.prepare('UPDATE notification_settings SET '+fields.map(k=>k+'=?').join(',')+' WHERE id=1').bind(...switches.map(k=>Number(b[k])),b.keyword.trim(),b.category.trim(),b.expiry_days).run();
-  await db.prepare('DELETE FROM notification_cursors').run();
+  const values=[...switches.map(k=>Number(b[k])),b.keyword.trim(),b.category.trim(),b.expiry_days];
+  const changes=fields.map(k=>k+'<>?').join(' OR ');
+  await db.batch([
+   db.prepare('DELETE FROM notification_cursors WHERE EXISTS(SELECT 1 FROM notification_settings WHERE id=1 AND ('+changes+'))').bind(...values),
+   ...channels.filter(c=>!b[c]).map(c=>db.prepare(
+    "UPDATE notification_deliveries SET status='cancelled' WHERE channel=? AND status='queued' AND attempts=1 AND event_key=?"
+   ).bind(c,'push:'+periods().today)),
+   db.prepare('UPDATE notification_settings SET '+fields.map(k=>k+'=?').join(',')+' WHERE id=1').bind(...values)
+  ]);
   return json({ok:true});
  }
  return error(404,'not_found');

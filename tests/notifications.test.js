@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {periods,matches,deliver,runNotifications,notificationApi} from '../src/notifications.js';
 import worker from '../src/index.js';
 const token='abcdefghijklmnopqrstuvwxyz0123456789';
-function wrap(sqlite){return {prepare(sql){let args=[];return {bind(...v){args=v;return this;},async first(){return sqlite.prepare(sql).get(...args)||null;},async all(){return {results:sqlite.prepare(sql).all(...args)};},async run(){return {meta:{changes:Number(sqlite.prepare(sql).run(...args).changes)}};}};}};}
+function wrap(sqlite){return {batch(statements){return Promise.all(statements.map(s=>s.run()));},prepare(sql){let args=[];return {bind(...v){args=v;return this;},async first(){return sqlite.prepare(sql).get(...args)||null;},async all(){return {results:sqlite.prepare(sql).all(...args)};},async run(){return {meta:{changes:Number(sqlite.prepare(sql).run(...args).changes)}};}};}};}
 test('report periods use Beijing calendar and Monday week boundaries',()=>{
  const p=periods(Date.UTC(2026,10,29,16));assert.equal(p.today,'2026-11-30');assert.equal(p.weekday,1);assert.equal(p.daily.key,'2026-11-29');assert.equal(p.weekly.key,'2026-11-23');assert.equal(p.daily.start,'2026-11-28 16:00:00');assert.equal(p.daily.end,'2026-11-29 16:00:00');
  assert.equal(matches({keyword:'BANK',category:'金融'},'Bank account','金融 / 银行'),true);assert.equal(matches({keyword:'bank',category:'金融'},'Bank account',''),false);

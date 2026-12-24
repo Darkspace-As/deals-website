@@ -21,14 +21,15 @@ export async function probeLink(url,fetcher=fetch){
   return {status,http_status:code};
  }catch{return {status:'error',http_status:null};}finally{clearTimeout(timer);}
 }
-export async function runQuality(db,fetcher=fetch,now=Math.floor(Date.now()/1000)){
+export async function runQuality(db,fetcher=fetch,now=Math.floor(Date.now()/1000),owns=()=>true){
  const {results}=await db.prepare("SELECT r.id,r.source_url FROM records r LEFT JOIN quality_checks q ON q.record_id=r.id WHERE r.archived_at IS NULL AND (q.record_id IS NULL OR q.url<>r.source_url OR q.next_check<=?) ORDER BY coalesce(q.next_check,0),r.id LIMIT 1").bind(now).all();
  const report=[];
  for(const r of results){
-  const claim=await db.prepare("INSERT INTO quality_checks(record_id,url,status,next_check) VALUES (?,?,'checking',?) ON CONFLICT(record_id) DO UPDATE SET url=excluded.url,status='checking',http_status=NULL,next_check=excluded.next_check WHERE quality_checks.url<>excluded.url OR quality_checks.next_check<=?").bind(r.id,r.source_url,now+86400,now).run();
+  const claim=await db.prepare("INSERT INTO quality_checks(record_id,url,status,next_check) VALUES (?,?,'checking',?) ON CONFLICT(record_id) DO UPDATE SET url=excluded.url,status='checking',http_status=NULL,next_check=excluded.next_check WHERE quality_checks.url<>excluded.url OR quality_checks.next_check<=?").bind(r.id,r.source_url,now+600,now).run();
   if(!claim.meta?.changes)continue;
   const result=await probeLink(r.source_url,fetcher);
-  await db.prepare('UPDATE quality_checks SET status=?,http_status=?,checked_at=CURRENT_TIMESTAMP WHERE record_id=? AND url=?').bind(result.status,result.http_status,r.id,r.source_url).run();
+  if(!await owns())break;
+  await db.prepare('UPDATE quality_checks SET status=?,http_status=?,checked_at=CURRENT_TIMESTAMP,next_check=? WHERE record_id=? AND url=? AND next_check=?').bind(result.status,result.http_status,now+86400,r.id,r.source_url,now+600).run();
   report.push({id:r.id,...result});
  }
  return report;

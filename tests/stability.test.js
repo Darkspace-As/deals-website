@@ -15,7 +15,15 @@ function database(dir){
    async first(){return raw.prepare(sql).get(...args);},
    async all(){return {results:raw.prepare(sql).all(...args)};},
    async run(){return {meta:raw.prepare(sql).run(...args)};}};
- },batch(statements){return Promise.all(statements.map(s=>s.run()));}};
+ },async batch(statements){
+  raw.exec('BEGIN');
+  try{
+   const results=[];
+   for(const s of statements)results.push(await s.run());
+   raw.exec('COMMIT');
+   return results;
+  }catch(e){raw.exec('ROLLBACK');throw e;}
+ }};
 }
 function setup(){
  const env={DB:database('migrations'),PRIVATE_DB:database('private-migrations'),ADMIN_TOKEN:'synthetic-only-administrator-token-0000'};
@@ -68,7 +76,7 @@ test('only explicit throttling retries once after an hour, with per-attempt hist
   let sent=0;
   const send=async()=>{sent++;return new Response('{"ok":true}',{status});};
   await runNotifications(env,now,send);
-  priv.exec("UPDATE notification_deliveries SET created_at='2026-12-21 01:00:00'");
+  assert.equal(priv.prepare("SELECT created_at FROM notification_deliveries").get().created_at,"2026-12-21 01:00:00");
   await runNotifications(env,now+3599000,send);
   assert.equal(sent,1);
   for(const hours of [1,2,3])await runNotifications(env,now+hours*3600000,send);
@@ -173,4 +181,72 @@ test('concurrent search reservations cap provider calls, including failures',asy
  })));
  assert.equal(calls,10);
  assert.equal(results.filter(x=>x.reason?.message==='daily_limit').length,8);
+});
+
+function telegramFixture(){
+ const fixture=setup();
+ Object.assign(fixture.env,{TELEGRAM_BOT_TOKEN:'123456:'+('x'.repeat(24)),TELEGRAM_CHAT_ID:'123456'});
+ fixture.priv.exec('UPDATE notification_settings SET telegram=1,weekly=0');
+ return fixture;
+}
+test('an interrupted private write cannot lose the only daily reminder',async()=>{
+ const {env,priv}=telegramFixture();
+ let calls=0;
+ const send=async()=>{calls++;return Response.json({ok:true});};
+ priv.exec(`CREATE TRIGGER stop_delivery BEFORE INSERT ON notification_deliveries
+  BEGIN SELECT RAISE(ABORT,'simulated write interruption'); END`);
+ await assert.rejects(runNotifications(env,now,send));
+ priv.exec('DROP TRIGGER stop_delivery');
+ await runNotifications(env,now,send);
+ await runNotifications(env,now,send);
+ assert.equal(calls,1);
+ assert.equal(priv.prepare('SELECT count(*) n FROM notifications').get().n,1);
+});
+test('a queued send survives a crash before claim, sending is never replayed',async()=>{
+ const {env,priv}=telegramFixture();
+ priv.exec(`INSERT INTO notification_deliveries(event_key,channel,status)
+  VALUES('push:2026-12-21','telegram','queued')`);
+ let calls=0;
+ const send=async()=>{calls++;return Response.json({ok:true});};
+ priv.exec('UPDATE notification_settings SET daily=0');
+ await runNotifications(env,now,send);
+ assert.equal(calls,1);
+ priv.exec("UPDATE notification_deliveries SET status='sending'");
+ await runNotifications(env,now+7200000,send);
+ assert.equal(calls,1);
+});
+test('disabling a channel during a scan prevents a new claim',async()=>{
+ const {env,priv}=telegramFixture();
+ const original=env.DB.prepare;
+ env.DB.prepare=sql=>{
+  priv.exec('UPDATE notification_settings SET telegram=0');
+  return original(sql);
+ };
+ let calls=0;
+ await runNotifications(env,now,async()=>{calls++;return Response.json({ok:true});});
+ assert.equal(calls,0);
+});
+test('a timed out worker cannot commit fetched results after takeover',async()=>{
+ const {env,pub,req}=setup();
+ pub.exec("UPDATE radar_sources SET enabled=id='fed-banking'");
+ env.fetcher=async()=>{
+  pub.exec("UPDATE system_jobs SET last_started=datetime('now','-11 minutes')");
+  await runLogged(env,'radar',async()=>[]);
+  return new Response('<rss><item><title>Late</title><link>/late</link></item></rss>',{headers:{'content-type':'text/xml'}});
+ };
+ const response=await req('radar/run','POST');
+ assert.equal((await response.json()).outcome,'superseded');
+ assert.equal(pub.prepare('SELECT count(*) n FROM radar_items').get().n,0);
+ assert.equal(pub.prepare('SELECT count(*) n FROM radar_runs').get().n,0);
+});
+
+test('interrupted source and quality claims expire with the ten-minute job lease',async()=>{
+ const {env,pub}=setup();
+ const {runRadar}=await import('../src/radar.js');
+ const {runQuality}=await import('../src/quality.js');
+ pub.exec("UPDATE radar_sources SET enabled=id='fed-banking'");
+ const fixture=async()=>new Response('<rss><item><title>Late</title><link>/late</link></item></rss>',{headers:{'content-type':'text/xml'}});
+ for(const run of [runRadar,runQuality])await run(env.DB,fixture,12345,()=>false);
+ assert.equal(pub.prepare('SELECT next_check FROM quality_checks').get().next_check,12945);
+ assert.equal(pub.prepare('SELECT next_check FROM radar_sources WHERE enabled=1').get().next_check,12945);
 });

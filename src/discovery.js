@@ -50,7 +50,7 @@ function cap(value,fallback,max){
  const n=Number(value);
  return Number.isSafeInteger(n)&&n>0?Math.min(n,max):fallback;
 }
-export async function runDiscovery(db,fetcher=fetch,now=Math.floor(Date.now()/1000),options={}){
+export async function runDiscovery(db,fetcher=fetch,now=Math.floor(Date.now()/1000),options={},owns=()=>true){
  const deadline=Date.now()+cap(options.DISCOVERY_TIMEOUT_MS,15000,30000);
  const batch=cap(options.DISCOVERY_BATCH,2,4);
  const {results}=await db.prepare('SELECT * FROM discovery_keywords WHERE enabled=1 AND next_check<=? ORDER BY next_check,id LIMIT ?').bind(now,batch).all();
@@ -63,6 +63,7 @@ export async function runDiscovery(db,fetcher=fetch,now=Math.floor(Date.now()/10
    const size=k.page_size??cap(options.DISCOVERY_PAGE_SIZE,20,40);
    const end=k.page===1?now:k.window_end;
    const {docs,total,scanned,more,skipped}=await requestDocs(k.term,fetcher,end,k.page,size,deadline-Date.now());
+   if(!await owns())break;
    // Two statements per page, including cross-keyword matches on shared URLs.
    let count=0;
    if(docs.length){
@@ -86,6 +87,7 @@ export async function runDiscovery(db,fetcher=fetch,now=Math.floor(Date.now()/10
    ]);
    report.push({id:k.id,outcome,count,page:k.page,more,scanned,total,skipped});
   }catch(e){
+   if(!await owns())break;
    const code=/^(http_\d{3}|invalid_term|invalid_response|response_too_large)$/.test(e.message)?e.message:'request_failed';
    await db.batch([db.prepare('UPDATE discovery_keywords SET failures=failures+1,last_checked=CURRENT_TIMESTAMP,next_check=? WHERE id=? AND next_check=?').bind(now+Math.min(86400,3600*2**Math.min(k.failures||0,5)),k.id,now+600),db.prepare('INSERT INTO discovery_runs(keyword_id,outcome) VALUES (?,?)').bind(k.id,code)]);
    report.push({id:k.id,outcome:code,count:0});

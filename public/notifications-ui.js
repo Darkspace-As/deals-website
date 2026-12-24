@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);let token='',busy=false,data=null;
 const kinds={new:'新情报',change:'资源变化',expiry:'到期提醒',health:'系统异常',daily:'日报',weekly:'周报'};
 const switches=['new_items','changes','expiry','health','daily','weekly','telegram','email'];
-const deliveryLabels={accepted:'服务商已接收',unconfirmed:'发送结果未知',sending:'发送处理中或未确认',not_configured:'未配置'};
+const deliveryLabels={queued:'已登记，尚未发送',cancelled:'已撤销待发送任务',accepted:'服务商已接收',unconfirmed:'发送结果未知',sending:'发送处理中或未确认',not_configured:'未配置'};
 async function api(path='',method='GET',body){const r=await fetch('/api/admin/notifications'+path,{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},...(body!==undefined?{body:JSON.stringify(body)}:{})});const d=await r.json();if(!r.ok)throw Error(d.error||d.outcome||r.status);return d;}
 function n(tag,value,cls){const e=document.createElement(tag);e.textContent=value??'';if(cls)e.className=cls;return e;}
 function btn(label,fn){const b=n('button',label);b.type='button';b.onclick=()=>perform(fn);return b;}

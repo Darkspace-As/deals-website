@@ -63,11 +63,11 @@ async function fetchLimited(source,fetcher) {
   return body+decoder.decode();
  } finally {clearTimeout(timer);}
 }
-export async function runRadar(db,fetcher=fetch,now=Math.floor(Date.now()/1000)) {
+export async function runRadar(db,fetcher=fetch,now=Math.floor(Date.now()/1000),owns=()=>true) {
  const {results}=await db.prepare('SELECT * FROM radar_sources WHERE enabled=1 AND next_check<=? ORDER BY next_check,id LIMIT 3').bind(now).all();
  const report=[];
  for(const source of results){
-  const claim=await db.prepare('UPDATE radar_sources SET next_check=? WHERE id=? AND enabled=1 AND next_check<=?').bind(now+INTERVAL,source.id,now).run();
+  const claim=await db.prepare('UPDATE radar_sources SET next_check=? WHERE id=? AND enabled=1 AND next_check<=?').bind(now+600,source.id,now).run();
   if(!claim.meta?.changes)continue;
   try {
    const body=await fetchLimited(source,fetcher);let hash=source.last_hash,items=[];
@@ -79,16 +79,18 @@ export async function runRadar(db,fetcher=fetch,now=Math.floor(Date.now()/1000))
     hash=await digest(content);
     if((source.last_hash&&source.last_hash!==hash)||(!source.last_hash&&/^(chase|visible)-/.test(source.id)))items=[{title:source.name+(source.last_hash?'：页面内容发生变化，待人工核验':'：首次监控，待人工核验'),url:source.url,fingerprint:hash}];
    }
+   if(!await owns())break;
    let count=0;
    if(items.length){
     const r=await db.prepare('INSERT OR IGNORE INTO radar_items(id,source_id,title,url,fingerprint) VALUES '+items.map(()=>'(?,?,?,?,?)').join(',')).bind(...items.flatMap(item=>[crypto.randomUUID(),source.id,item.title,item.url,item.fingerprint])).run();
     count=r.meta?.changes||0;
    }
-   await db.batch([db.prepare('UPDATE radar_sources SET last_hash=?,last_checked=CURRENT_TIMESTAMP,failures=0 WHERE id=?').bind(hash,source.id),db.prepare("INSERT INTO radar_runs(source_id,outcome,item_count) VALUES (?,'ok',?)").bind(source.id,count)]);
+   await db.batch([db.prepare('UPDATE radar_sources SET last_hash=?,last_checked=CURRENT_TIMESTAMP,failures=0,next_check=? WHERE id=? AND next_check=?').bind(hash,now+INTERVAL,source.id,now+600),db.prepare("INSERT INTO radar_runs(source_id,outcome,item_count) VALUES (?,'ok',?)").bind(source.id,count)]);
    report.push({id:source.id,outcome:'ok',count});
   } catch(e) {
+   if(!await owns())break;
    const code=/^(http_\d{3}|source_not_allowed|invalid_feed|unexpected_content_type|response_too_large|missing_marker|page_too_short)$/.test(e.message)?e.message:'fetch_or_processing_failed';
-   await db.batch([db.prepare('UPDATE radar_sources SET next_check=?,last_checked=CURRENT_TIMESTAMP,failures=failures+1 WHERE id=?').bind(now+Math.min(86400,RETRY*2**Math.min(source.failures||0,5)),source.id),db.prepare('INSERT INTO radar_runs(source_id,outcome) VALUES (?,?)').bind(source.id,code)]);
+   await db.batch([db.prepare('UPDATE radar_sources SET next_check=?,last_checked=CURRENT_TIMESTAMP,failures=failures+1 WHERE id=? AND next_check=?').bind(now+Math.min(86400,RETRY*2**Math.min(source.failures||0,5)),source.id,now+600),db.prepare('INSERT INTO radar_runs(source_id,outcome) VALUES (?,?)').bind(source.id,code)]);
    report.push({id:source.id,outcome:code,count:0});
   }
  }

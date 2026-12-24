@@ -1,4 +1,4 @@
-import {systemApi,jobs,runLogged,moduleRun} from "./system.js";
+import {systemApi,jobs,runLogged,moduleRun,SupersededJob} from "./system.js";
 import {assistantApi} from "./assistant.js";
 import {notificationApi,recordScheduledFailure} from "./notifications.js";
 import {personalApi} from "./personal.js";
@@ -353,7 +353,7 @@ export function scheduledJobName(event) {
 export default {
   async scheduled(event, env, ctx) {
     const name=scheduledJobName(event);if(!name)return;
-    ctx.waitUntil(Promise.resolve().then(()=>runLogged(env,name,jobs(env,containsSensitiveData)[name])).catch(async()=>{try{await recordScheduledFailure(env,name);}catch{}throw Error('scheduled_job_failed');}));
+    ctx.waitUntil(Promise.resolve().then(()=>runLogged(env,name,jobs(env,containsSensitiveData)[name])).catch(async e=>{if(e instanceof SupersededJob)return;try{await recordScheduledFailure(env,name);}catch{}throw Error('scheduled_job_failed');}));
   },
   async fetch(request, env) {
     try {

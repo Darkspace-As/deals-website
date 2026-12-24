@@ -7,7 +7,16 @@ import {runIntelligence,boundedFetch} from './intelligence.js';
 import {MODEL} from './assistant.js';
 const PUB=['categories','tags','sources','records','record_tags','record_versions','radar_sources','radar_items','radar_runs','discovery_keywords','discovery_documents','discovery_matches','discovery_runs','quality_checks','quality_evidence','quality_promotions','ai_usage','system_jobs','system_runs','intel_content','intel_ai_reports','automation_settings','web_search_usage','d1_migrations'];
 const PRIV=['private_folders','private_bookmarks','private_notes','private_searches','notification_settings','notifications','notification_deliveries','notification_runs','notification_cursors','delivery_attempts','d1_migrations'];
-export function jobs(env,blocked){return {radar:()=>runRadar(env.DB,env.fetcher),discovery:()=>runDiscovery(env.DB,env.fetcher,undefined,env),quality:()=>runQuality(env.DB,env.fetcher),notifications:()=>runNotifications(env,Date.now(),env.fetcher),intelligence:()=>runIntelligence(env,blocked)};}
+export class SupersededJob extends Error {}
+export function jobs(env,blocked){
+ return {
+  radar:owns=>runRadar(env.DB,env.fetcher,undefined,owns),
+  discovery:owns=>runDiscovery(env.DB,env.fetcher,undefined,env,owns),
+  quality:owns=>runQuality(env.DB,env.fetcher,undefined,owns),
+  notifications:owns=>runNotifications(env,Date.now(),env.fetcher,[],owns),
+  intelligence:owns=>runIntelligence(env,blocked,owns)
+ };
+}
 export async function runLogged(env,name,fn){
  const db=env.DB,lease=crypto.randomUUID();
  const r=await db.prepare(`INSERT INTO system_jobs(job,last_started,outcome,executions,lease)
@@ -19,7 +28,13 @@ export async function runLogged(env,name,fn){
  const finish=outcome=>db.prepare(`UPDATE system_jobs SET last_finished=CURRENT_TIMESTAMP,outcome=?,lease=NULL
   WHERE job=? AND lease=? AND outcome='running'`).bind(outcome,name,lease).run();
  let result;
- try{result=await fn();}catch(e){await finish('error');throw e;}
+ // Recheck ownership at external I/O boundaries. A delayed response can
+ // otherwise mutate business data even if the final status update is fenced.
+ const owns=async()=>!!await db.prepare("SELECT 1 AS owned FROM system_jobs WHERE job=? AND lease=? AND outcome='running'").bind(name,lease).first();
+ try{result=await fn(owns);}catch(e){
+  if(!(await finish('error')).meta?.changes)throw new SupersededJob();
+  throw e;
+ }
  const partial=Array.isArray(result)
   ?result.some(x=>!['ok','no_due','reachable','unsupported'].includes(x.outcome||x.status||'ok'))
   :result?.content?.outcome==='fetch_failed'||['failed','quota_exhausted'].includes(result?.report?.outcome)||result?.warning||result?.backlog;
@@ -32,7 +47,7 @@ export async function moduleRun(env,name,blocked,json,error){
   if(!result)return json({outcome},409);
   if(name==='notifications')return json({...result,outcome});
   return json({outcome,[name==='quality'?'checks':'runs']:result});
- }catch{return error(502,'job_failed');}
+ }catch(e){return e instanceof SupersededJob?json({outcome:'superseded'},409):error(502,'job_failed');}
 }
 export function backupTables(scope){return scope==='public'?PUB:scope==='private'?PRIV:null;}
 export async function backupPage(db,scope,table,after){
@@ -80,7 +95,7 @@ export async function systemApi(request,env,{authorized,json,error,readBody,cont
  if(!b||typeof b!=='object'||Array.isArray(b))return error(400,'invalid_field');
  if(method==='POST'&&p===base+'/run'&&Object.keys(b).length===1){
   const all=jobs(env,containsSensitiveData);if(typeof b.job!=='string'||!Object.hasOwn(all,b.job))return error(400,'invalid_job');
-  try{return json(await runLogged(env,b.job,all[b.job]));}catch{return error(502,'job_failed');}
+  try{return json(await runLogged(env,b.job,all[b.job]));}catch(e){return e instanceof SupersededJob?json({outcome:'superseded'},409):error(502,'job_failed');}
  }
  if(method==='PUT'&&p===base+'/settings'&&Object.keys(b).length===1&&typeof b.auto_ai==='boolean'){
   await db.prepare('UPDATE automation_settings SET auto_ai=? WHERE id=1').bind(Number(b.auto_ai)).run();return json({ok:true});
