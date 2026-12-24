@@ -1,5 +1,21 @@
 # 运维交接与恢复开发
 
+## PR #16 复查交接
+
+用 `npm run test:restore` 从旧版合成双库演练升级，禁止把真实数据放进测试目录。生产模板、绑定或迁移目录调整后需同步复核 scripts/cloud-lifecycle.mjs 的结构校验与测试。脚本会拒绝未审查的配置变化。
+
+任务被接管时旧请求可能返回 superseded。先核对 system_runs 的执行号，再核对模块日志。通知 queued 仍未发出，当天可继续领取。cancelled 表示关闭渠道撤销了排队项。sending 的外部结果可能不确定，禁止手动清除去重键重发。两库之间和第三方服务之间没有跨系统事务。
+
+## 2026-12-24 接班入口
+
+开发已重启，历史冻结指令仅作记录。先读 [恢复审查单](RECOVERY.md) 和 [开发约定](../AGENTS.md)。按 README 的 Node 24 命令复现本地双库。旧 phase1 和下文历史命令均不能作为当前完整环境。合并和生产操作分开审批。
+
+新迁移 DB 0009–0011 及 PRIVATE_DB 0003 必须先于新 Worker。日常查看 system_jobs、system_runs、各模块 runs、notification_cursors 与 delivery_attempts。处理中断后先查租约和渠道状态，未知的外发不能盲目重试。采集按关键词固定窗口续跑。复核暂停来源、时效缺口及第三方预算后再放行 Cron。入口、Cron、预览及 Workers Builds 可各自保持关闭。
+
+## 2026-12-03 历史交接
+
+---
+
 > 2026-12-03 封存。当前开发及云端业务均暂停；原资源完整保留。最新操作以 [HIBERNATION.md](HIBERNATION.md) 为准。本文仅记录非秘密配置与操作指引。
 
 ## 入口及代码布局

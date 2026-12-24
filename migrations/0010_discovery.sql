@@ -1,0 +1,13 @@
+ALTER TABLE discovery_keywords ADD COLUMN page INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE discovery_keywords ADD COLUMN page_size INTEGER;
+ALTER TABLE discovery_keywords ADD COLUMN window_end INTEGER;
+ALTER TABLE discovery_keywords ADD COLUMN last_success TEXT;
+ALTER TABLE discovery_keywords ADD COLUMN available INTEGER;
+ALTER TABLE discovery_keywords ADD COLUMN scanned INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE discovery_keywords ADD COLUMN skipped INTEGER NOT NULL DEFAULT 0;
+UPDATE discovery_keywords SET last_success=(SELECT max(created_at) FROM discovery_runs WHERE keyword_id=discovery_keywords.id AND outcome='ok');
+CREATE INDEX radar_success ON radar_runs(source_id,outcome,id);
+CREATE INDEX radar_source_status ON radar_items(source_id,status);
+CREATE INDEX discovery_order ON discovery_documents((status='pending') DESC,published DESC,detected_at DESC,id);
+CREATE INDEX radar_order ON radar_items((status='pending') DESC,detected_at DESC,id);
+CREATE INDEX public_order ON records(archived_at,sort_order,id);

@@ -1,4 +1,7 @@
+import {lists} from './pages.js';
+import {SOURCES} from './radar.js';
 const CHECK_URLS=new Set([
+ ...Object.values(SOURCES).filter(s=>s.kind==='page').map(s=>s.url),
 'https://www.lifelinesupport.org/','https://airtalkwireless.com/','https://www.t-mobile.com/offers/free-trial','https://www.visible.com/plans','https://www.visible.com/free-trial','https://www.chase.com/personal/offers/chase-total-checking-account-offer','https://www.irs.gov/tin/itin/volunteer-income-tax-assistance-vita-sites-with-itin-services',
 'https://www.irs.gov/newsroom','https://www.consumerfinance.gov/about-us/newsroom/'
 ]);
@@ -18,37 +21,40 @@ export async function probeLink(url,fetcher=fetch){
   return {status,http_status:code};
  }catch{return {status:'error',http_status:null};}finally{clearTimeout(timer);}
 }
-export async function runQuality(db,fetcher=fetch,now=Math.floor(Date.now()/1000)){
+export async function runQuality(db,fetcher=fetch,now=Math.floor(Date.now()/1000),owns=()=>true){
  const {results}=await db.prepare("SELECT r.id,r.source_url FROM records r LEFT JOIN quality_checks q ON q.record_id=r.id WHERE r.archived_at IS NULL AND (q.record_id IS NULL OR q.url<>r.source_url OR q.next_check<=?) ORDER BY coalesce(q.next_check,0),r.id LIMIT 1").bind(now).all();
  const report=[];
  for(const r of results){
-  const claim=await db.prepare("INSERT INTO quality_checks(record_id,url,status,next_check) VALUES (?,?,'checking',?) ON CONFLICT(record_id) DO UPDATE SET url=excluded.url,status='checking',http_status=NULL,next_check=excluded.next_check WHERE quality_checks.url<>excluded.url OR quality_checks.next_check<=?").bind(r.id,r.source_url,now+86400,now).run();
+  const claim=await db.prepare("INSERT INTO quality_checks(record_id,url,status,next_check) VALUES (?,?,'checking',?) ON CONFLICT(record_id) DO UPDATE SET url=excluded.url,status='checking',http_status=NULL,next_check=excluded.next_check WHERE quality_checks.url<>excluded.url OR quality_checks.next_check<=?").bind(r.id,r.source_url,now+600,now).run();
   if(!claim.meta?.changes)continue;
   const result=await probeLink(r.source_url,fetcher);
-  await db.prepare('UPDATE quality_checks SET status=?,http_status=?,checked_at=CURRENT_TIMESTAMP WHERE record_id=? AND url=?').bind(result.status,result.http_status,r.id,r.source_url).run();
+  if(!await owns())break;
+  await db.prepare('UPDATE quality_checks SET status=?,http_status=?,checked_at=CURRENT_TIMESTAMP,next_check=? WHERE record_id=? AND url=? AND next_check=?').bind(result.status,result.http_status,now+86400,r.id,r.source_url,now+600).run();
   report.push({id:r.id,...result});
  }
  return report;
 }
 export async function qualityApi(request,env,h){
- const {authorized,json,error,readBody,publicUrl,requireString,containsSensitiveData,normalizeDate,recordInput,validateRecordRelations,tagStatements,newId}=h;
- if(!env.DB)return error(503,'database_unavailable');
+ const {run,authorized,json,error,readBody,publicUrl,requireString,containsSensitiveData,normalizeDate,recordInput,validateRecordRelations,tagStatements,newId}=h;
  if(!await authorized(request,env))return error(env.ADMIN_TOKEN?401:403,env.ADMIN_TOKEN?'unauthorized':'admin_not_configured');
+ if(!env.DB)return error(503,'database_unavailable');
  const db=env.DB,path=new URL(request.url).pathname,method=request.method;
+ const {page,pages,params}=lists(request,db);
  if(method==='GET'&&path==='/api/admin/quality'){
-  const [records,candidates,evidence,health]=await Promise.all([
-   db.prepare("SELECT r.id,r.title,r.amount,r.details,r.source_url,r.verified_at,r.review_status,r.expires_at,r.archived_at,CASE WHEN q.url=r.source_url THEN q.status ELSE 'unchecked' END AS link_status,CASE WHEN q.url=r.source_url THEN q.http_status END AS http_status,CASE WHEN q.url=r.source_url THEN q.checked_at END AS checked_at,(SELECT count(*) FROM record_versions v WHERE v.record_id=r.id) AS versions FROM records r LEFT JOIN quality_checks q ON q.record_id=r.id ORDER BY r.archived_at IS NOT NULL,r.sort_order,r.id LIMIT 300").all(),
-   db.prepare("WITH candidates AS (SELECT 'radar:'||id AS key,title,url,detected_at,status FROM radar_items UNION ALL SELECT 'discovery:'||id,title,url,detected_at,status FROM discovery_documents), ranked AS (SELECT *,row_number() OVER(PARTITION BY rtrim(url,'/') ORDER BY status='reviewed' DESC,detected_at DESC,key) AS rank FROM candidates WHERE status<>'dismissed') SELECT key,title,url,detected_at,status FROM ranked WHERE rank=1 AND NOT EXISTS(SELECT 1 FROM quality_promotions p WHERE p.source_url=rtrim(ranked.url,'/')) ORDER BY detected_at DESC LIMIT 100").all(),
-   db.prepare('SELECT * FROM quality_evidence ORDER BY checked_at DESC LIMIT 300').all(),
+  const [records,candidates,health]=await Promise.all([
+   page('records',"SELECT r.id,r.sort_order,r.title,r.amount,r.details,r.source_url,r.verified_at,r.review_status,r.expires_at,r.archived_at,CASE WHEN q.url=r.source_url THEN q.status ELSE 'unchecked' END AS link_status,CASE WHEN q.url=r.source_url THEN q.http_status END AS http_status,CASE WHEN q.url=r.source_url THEN q.checked_at END AS checked_at,(SELECT count(*) FROM record_versions v WHERE v.record_id=r.id) AS versions FROM records r LEFT JOIN quality_checks q ON q.record_id=r.id",'archived_at IS NOT NULL,sort_order,id',['title', 'review_status', 'link_status']),
+   page('candidates',"WITH candidates AS (SELECT 'radar:'||id AS key,title,url,detected_at,status FROM radar_items UNION ALL SELECT 'discovery:'||id,title,url,detected_at,status FROM discovery_documents), ranked AS (SELECT *,row_number() OVER(PARTITION BY rtrim(url,'/') ORDER BY status='reviewed' DESC,detected_at DESC,key) AS rank FROM candidates WHERE status<>'dismissed') SELECT key,title,url,detected_at,status FROM ranked WHERE rank=1 AND NOT EXISTS(SELECT 1 FROM quality_promotions p WHERE p.source_url=rtrim(ranked.url,'/'))",'detected_at DESC,key',['key', 'title', 'status'],[],'ranked'),
+
    db.prepare("SELECT 'radar' AS kind,id,name AS label,enabled,last_checked,failures FROM radar_sources UNION ALL SELECT 'discovery',id,term,enabled,last_checked,failures FROM discovery_keywords").all()]);
-  return json({records:records.results.map(r=>({...r,effective_status:effectiveStatus(r)})),candidates:candidates.results,evidence:evidence.results,health:health.results});
+  const evidence=await db.prepare("SELECT * FROM quality_evidence WHERE record_id IN (SELECT value FROM json_each(?)) ORDER BY checked_at DESC,id").bind(JSON.stringify(records.results.map(r=>r.id))).all();
+  return json({pages,records:records.results.map(r=>({...r,effective_status:effectiveStatus(r)})),candidates:candidates.results,evidence:evidence.results,health:health.results});
  }
  const history=path.match(/^\/api\/admin\/quality\/history\/([a-z0-9_-]{1,64})$/);
  if(method==='GET'&&history){
-  const {results}=await db.prepare('SELECT id,event,snapshot,created_at FROM record_versions WHERE record_id=? ORDER BY id DESC LIMIT 100').bind(history[1]).all();
-  return json({versions:results.map(v=>({...v,snapshot:JSON.parse(v.snapshot)}))});
+  const {results,next}=await page('versions','SELECT id,event,snapshot,created_at FROM record_versions WHERE record_id=?','id DESC',['event','created_at'],[history[1]],'next');
+  return json({pages,previous:next?JSON.parse(next.snapshot):null,versions:results.map(v=>({...v,snapshot:JSON.parse(v.snapshot)}))});
  }
- if(method==='POST'&&path==='/api/admin/quality/run')return json({checks:await runQuality(db)});
+ if(method==='POST'&&path==='/api/admin/quality/run')return run('quality');
  let b;try{b=await readBody(request);}catch{return error(400,'invalid_body');}
  if(!b||typeof b!=='object'||Array.isArray(b))return error(400,'invalid_body');
  const record=path.match(/^\/api\/admin\/quality\/records\/([a-z0-9_-]{1,64})$/);

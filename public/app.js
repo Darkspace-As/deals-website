@@ -44,6 +44,7 @@
     });
     let payload = null;
     try { payload = await response.json(); } catch (_) { /* non-JSON response */ }
+    if ([401,403].includes(response.status) && options.headers?.Authorization && options.headers.Authorization === 'Bearer ' + state.token.trim()) clearAdmin();
     if (!response.ok) throw new Error(payload?.error || `http_${response.status}`);
     return payload || {};
   }
@@ -168,8 +169,18 @@
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data.verified_at)) return '核验日期必须使用 YYYY-MM-DD 格式。';
     return '';
   }
+  async function allRecords() {
+    const records = [];
+    let path = state.token ? '/records?page=1' : '/records';
+    while (path) {
+      const page = await request(path);
+      records.push(...page.records);
+      path = page.nextCursor ? '/records?cursor=' + encodeURIComponent(page.nextCursor) : page.next ? '/records?page=' + page.next : null;
+    }
+    return { records };
+  }
   async function reload() {
-    const [categories, records, sources, tags] = await Promise.all([request('/categories'), request('/records'), request('/sources'), request('/tags')]);
+    const [categories, records, sources, tags] = await Promise.all([request('/categories'), allRecords(), request('/sources'), request('/tags')]);
     state.categories = Array.isArray(categories.categories) ? categories.categories : [];
     state.records = Array.isArray(records.records) ? records.records : [];
     state.sources = Array.isArray(sources.sources) ? sources.sources : [];
@@ -205,6 +216,13 @@
     render('#tag-admin-list', state.admin.tags, 'tag', (item) => item.name);
     render('#source-admin-list', state.admin.sources, 'source', (item) => `${item.name} · ${item.url}`);
   }
+  function clearAdmin() {
+    $('#token').value = ''; state.token = '';
+    state.admin = { records: [], categories: [], sources: [], tags: [] };
+    for (const form of $('#admin-panel').querySelectorAll('form')) form.reset();
+    renderAdminLists();
+    $('#admin-data-status').textContent = '已退出';
+  }
   async function reloadAdmin() {
     const headers = authHeaders();
     $('#admin-data-status').textContent = '正在读取…';
@@ -212,6 +230,7 @@
       request('/admin/records', { headers }), request('/admin/categories', { headers }),
       request('/admin/sources', { headers }), request('/admin/tags', { headers })
     ]);
+    if (headers.Authorization !== 'Bearer ' + state.token.trim()) return;
     state.admin = { records: records.records || [], categories: categories.categories || [], sources: sources.sources || [], tags: tags.tags || [] };
     renderAdminLists();
     $('#admin-data-status').textContent = '授权数据已加载'; $('#admin-data-status').className = 'status status-ok';
@@ -264,8 +283,9 @@
     });
     $('#dialog-close').addEventListener('click', () => $('#record-dialog').close());
     $('#record-dialog').addEventListener('click', (event) => { if (event.target === $('#record-dialog')) $('#record-dialog').close(); });
+    $('#admin-logout').addEventListener('click', clearAdmin);
     $('#admin-toggle').addEventListener('click', () => {
-      const panel = $('#admin-panel'), open = panel.hidden; panel.hidden = !open;
+      const panel = $('#admin-panel'), open = panel.hidden; panel.hidden = !open; if (!open) clearAdmin();
       $('#admin-toggle').textContent = open ? '关闭管理工具' : '打开管理工具'; $('#admin-toggle').setAttribute('aria-expanded', String(open));
     });
     $('#token').addEventListener('input', (event) => {
@@ -274,6 +294,7 @@
     });
     $('#admin-load').addEventListener('click', async () => {
       state.token = $('#token').value;
+      $('#token').value = '';
       try { await reloadAdmin(); showNotice($('#admin-message'), '管理数据已加载。', ''); }
       catch (error) { $('#admin-data-status').textContent = '加载失败'; $('#admin-data-status').className = 'status status-error'; showNotice($('#admin-message'), friendlyError(error), 'error'); }
     });

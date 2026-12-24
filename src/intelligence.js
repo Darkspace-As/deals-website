@@ -38,11 +38,12 @@ export async function fetchDocument(id,fetcher=fetch,blocked=()=>false){
  if(!body)throw Error('content_unavailable');
  return {body:body.slice(0,12000),content_kind:kind,truncated:Number(body.length>12000||kind!=='document_text')};
 }
-export async function collectContent(db,fetcher=fetch,blocked=()=>false){
+export async function collectContent(db,fetcher=fetch,blocked=()=>false,owns=()=>true){
  const row=await db.prepare("SELECT d.id FROM discovery_documents d LEFT JOIN intel_content c ON c.document_id=d.id WHERE d.status<>'dismissed' AND (c.document_id IS NULL OR (c.outcome<>'ok' AND c.fetched_at<datetime('now','-1 day'))) ORDER BY d.detected_at DESC,d.id LIMIT 1").first();
  if(!row)return {outcome:'no_due'};
  let result;
  try{result={...await fetchDocument(row.id,fetcher,blocked),outcome:'ok'};}catch{result={body:'',content_kind:'unavailable',truncated:1,outcome:'fetch_failed'};}
+ if(!await owns())return {outcome:'superseded'};
  await db.prepare("INSERT INTO intel_content(document_id,body,content_kind,truncated,outcome) VALUES (?,?,?,?,?) ON CONFLICT(document_id) DO UPDATE SET body=excluded.body,content_kind=excluded.content_kind,truncated=excluded.truncated,outcome=excluded.outcome,fetched_at=CURRENT_TIMESTAMP").bind(row.id,result.body,result.content_kind,result.truncated,result.outcome).run();
  return {id:row.id,outcome:result.outcome};
 }
@@ -62,4 +63,8 @@ export async function autoReport(env,blocked,date=today()){
   await db.prepare("UPDATE intel_ai_reports SET body=?,status='ok' WHERE day=?").bind(body.slice(0,6000),date).run();return {outcome:'ok'};
  }catch{await db.prepare("UPDATE intel_ai_reports SET status='failed' WHERE day=?").bind(date).run();return {outcome:'failed'};}
 }
-export async function runIntelligence(env,blocked){const content=await collectContent(env.DB,fetch,blocked);const report=await autoReport(env,blocked);return {content,report};}
+export async function runIntelligence(env,blocked,owns=()=>true){
+ const content=await collectContent(env.DB,env.fetcher,blocked,owns);
+ if(content.outcome==='superseded'||!await owns())return {content};
+ return {content,report:await autoReport(env,blocked)};
+}

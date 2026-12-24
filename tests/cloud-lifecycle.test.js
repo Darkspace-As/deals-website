@@ -34,3 +34,31 @@ test('default config differs from active config only by the three hibernation co
  assert.ok([active,active.replace('workers_dev = true','workers_dev = false').replace('preview_urls = true','preview_urls = false').replace('crons = ["'+CRON+'"]','crons = []')].includes(sleep));
  assert.ok(active.includes('keep_vars = true'));assert.ok(active.includes('binding = "PRIVATE_DB"'));
 });
+
+import {resumeStage,validateTarget} from '../scripts/cloud-lifecycle.mjs';
+test('recovery separates public entry from Cron, keeps previews and Builds off',async()=>{
+ const f=fixture();
+ await assert.rejects(resumeStage('entry',f.request),/Pause automatic/);
+ await change('hibernate',f.request);
+ await assert.rejects(resumeStage('cron',f.request),/Verify entry/);
+ const entry=await resumeStage('entry',f.request);
+ assert.equal(entry.after.enabled,true);
+ assert.equal(entry.after.previews,false);
+ assert.deepEqual(entry.after.crons,[]);
+ const cron=await resumeStage('cron',f.request);
+ assert.deepEqual(cron.after.crons,[CRON]);
+ assert.deepEqual(cron.after.buildPaths,['*']);
+ await assert.rejects(resumeStage('entry',f.request),/Unexpected live/);
+});
+test('local production target mismatch blocks recovery and backup',()=>{
+ const config=readFileSync('wrangler.toml','utf8');
+ validateTarget(config);
+ for(const value of [WORKER,'PRIVATE_DB','overseas-radar-db','e23141a6'])assert.throws(()=>validateTarget(config.replace(value,'changed')));
+ assert.throws(()=>validateTarget(readFileSync('wrangler.sandbox.toml','utf8')));
+});
+
+test('production checks reject swapped migration directories and extra account settings',()=>{
+ const config=readFileSync('wrangler.toml','utf8');
+ assert.throws(()=>validateTarget(config.replace('migrations_dir = "private-migrations"','migrations_dir = "migrations"')));
+ assert.throws(()=>validateTarget("  account_id = 'different'\n"+config));
+});
