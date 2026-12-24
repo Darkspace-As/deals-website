@@ -62,4 +62,4 @@ export async function autoReport(env,blocked,date=today()){
   await db.prepare("UPDATE intel_ai_reports SET body=?,status='ok' WHERE day=?").bind(body.slice(0,6000),date).run();return {outcome:'ok'};
  }catch{await db.prepare("UPDATE intel_ai_reports SET status='failed' WHERE day=?").bind(date).run();return {outcome:'failed'};}
 }
-export async function runIntelligence(env,blocked){const content=await collectContent(env.DB,fetch,blocked);const report=await autoReport(env,blocked);return {content,report};}
+export async function runIntelligence(env,blocked){const content=await collectContent(env.DB,env.fetcher,blocked);const report=await autoReport(env,blocked);return {content,report};}

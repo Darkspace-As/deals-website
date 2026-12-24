@@ -1,5 +1,9 @@
 // Fixed, reviewed origins only; no arbitrary outbound user URLs, redirects, or credentials.
 export const SOURCES = Object.freeze({
+ 'chase-checking': {url:'https://www.chase.com/personal/checking/total-checking',kind:'page',marker:'Total Checking'},
+ 'visible-esim': {url:'https://www.visible.com/m/unbox/new-member/esim',kind:'page',marker:'eSIM'},
+ 'irs-itin': {url:'https://www.irs.gov/taxtopics/tc857',kind:'page',marker:'ITIN'},
+
  'fed-banking': {url:'https://www.federalreserve.gov/feeds/press_bcreg.xml',kind:'rss'},
  'irs-news': {url:'https://www.irs.gov/newsroom',kind:'page'},
  'fed-all': {url:'https://www.federalreserve.gov/feeds/press_all.xml',kind:'rss'},
@@ -69,6 +73,8 @@ export async function runRadar(db,fetcher=fetch,now=Math.floor(Date.now()/1000))
    if(source.kind==='rss')items=await Promise.all(parseFeed(body,source.url).map(async x=>({...x,fingerprint:await digest(x.url)})));
    else {
     const content=pageText(body);if(content.length<100)throw new Error('page_too_short');
+    const marker=SOURCES[source.id].marker;
+    if(marker&&!content.toLowerCase().includes(marker.toLowerCase()))throw Error('missing_marker');
     hash=await digest(content);
     if((source.last_hash&&source.last_hash!==hash)||(!source.last_hash&&/^(chase|visible)-/.test(source.id)))items=[{title:source.name+(source.last_hash?'：页面内容发生变化，待人工核验':'：首次监控，待人工核验'),url:source.url,fingerprint:hash}];
    }
@@ -80,7 +86,7 @@ export async function runRadar(db,fetcher=fetch,now=Math.floor(Date.now()/1000))
    await db.batch([db.prepare('UPDATE radar_sources SET last_hash=?,last_checked=CURRENT_TIMESTAMP,failures=0 WHERE id=?').bind(hash,source.id),db.prepare("INSERT INTO radar_runs(source_id,outcome,item_count) VALUES (?,'ok',?)").bind(source.id,count)]);
    report.push({id:source.id,outcome:'ok',count});
   } catch(e) {
-   const code=/^(http_\d{3}|source_not_allowed|invalid_feed|unexpected_content_type|response_too_large|page_too_short)$/.test(e.message)?e.message:'fetch_or_processing_failed';
+   const code=/^(http_\d{3}|source_not_allowed|invalid_feed|unexpected_content_type|response_too_large|missing_marker|page_too_short)$/.test(e.message)?e.message:'fetch_or_processing_failed';
    await db.batch([db.prepare('UPDATE radar_sources SET next_check=?,last_checked=CURRENT_TIMESTAMP,failures=failures+1 WHERE id=?').bind(now+Math.min(86400,RETRY*2**Math.min(source.failures||0,5)),source.id),db.prepare('INSERT INTO radar_runs(source_id,outcome) VALUES (?,?)').bind(source.id,code)]);
    report.push({id:source.id,outcome:code,count:0});
   }
@@ -93,7 +99,7 @@ export async function radarApi(request,env,{run,authorized,json,error,readBody})
  const path=new URL(request.url).pathname,method=request.method,db=env.DB;
  if(method==='GET'&&path==='/api/admin/radar'){
   const [sources,items,runs]=await Promise.all([
-   db.prepare('SELECT id,name,url,kind,enabled,next_check,last_checked,failures FROM radar_sources ORDER BY id').all(),
+   db.prepare('SELECT id,name,url,kind,enabled,next_check,last_checked,failures,(SELECT created_at FROM radar_runs WHERE source_id=s.id AND outcome=\'ok\' ORDER BY id DESC LIMIT 1) last_success,(SELECT count(*) FROM radar_items WHERE source_id=s.id AND status=\'pending\') pending FROM radar_sources s ORDER BY id').all(),
    db.prepare("SELECT * FROM radar_items ORDER BY status='pending' DESC,detected_at DESC LIMIT 100").all(),
    db.prepare('SELECT * FROM radar_runs ORDER BY id DESC LIMIT 50').all()]);
   return json({sources:sources.results,items:items.results,runs:runs.results});

@@ -76,3 +76,44 @@ test('only explicit throttling retries once after an hour, with per-attempt hist
   assert.deepEqual(priv.prepare('SELECT status FROM delivery_attempts').all().map(r=>r.status),Array(calls).fill(expected));
  }
 });
+
+import {runDiscovery} from '../src/discovery.js';
+test('multi-keyword paging freezes size and date, backs off then resumes without duplicates',async()=>{
+ const {env,pub}=setup();
+ pub.exec("UPDATE discovery_keywords SET enabled=0 WHERE id='itin'");
+ const requests=[];
+ const fetcher=async url=>{
+  const params=new URL(url).searchParams;
+  requests.push(params);
+  const page=Number(params.get('page'));
+  const results=Array.from({length:page===1?20:6},(_,i)=>{
+   const id='2026-'+((page-1)*20+i);
+   return {document_number:id,title:'Policy '+id,html_url:'https://www.federalregister.gov/documents/'+id};
+  });
+  return Response.json({count:26,results});
+ };
+ const first=await runDiscovery(env.DB,fetcher,86000);
+ assert.deepEqual(first.map(r=>r.more),[true,true]);
+ await runDiscovery(env.DB,async()=>new Response('',{status:503}),86100);
+ assert.deepEqual(await runDiscovery(env.DB,fetcher,86200),[]);
+ await runDiscovery(env.DB,fetcher,89800,{DISCOVERY_PAGE_SIZE:5});
+ assert.deepEqual(requests.map(p=>p.get('page')),['1','1','2','2']);
+ assert.ok(requests.every(p=>p.get('conditions[publication_date][lte]')==='1970-01-01'&&p.get('per_page')==='20'));
+ assert.equal(pub.prepare('SELECT count(*) n FROM discovery_matches').get().n,52);
+ assert.equal(pub.prepare('SELECT count(*) n FROM discovery_documents').get().n,26);
+});
+
+import {runRadar} from '../src/radar.js';
+test('official pages are opt-in, detect changes and reject unexpected templates',async()=>{
+ const {env,pub}=setup();
+ const ids="('chase-checking','visible-esim','irs-itin')";
+ assert.equal(pub.prepare('SELECT sum(enabled) n FROM radar_sources WHERE id IN '+ids).get().n,0);
+ pub.exec('UPDATE radar_sources SET enabled=id IN '+ids);
+ const mock=value=>async url=>{
+  const marker=url.includes('chase')?'Total Checking':url.includes('visible')?'eSIM':'ITIN';
+  return new Response('<main>'+(value?marker:'')+' public sample '.repeat(12)+value+'</main>',{headers:{'content-type':'text/html'}});
+ };
+ await runRadar(env.DB,mock('first'),1);
+ assert.deepEqual((await runRadar(env.DB,mock('second'),22000)).map(r=>r.count),[1,1,1]);
+ assert.deepEqual((await runRadar(env.DB,mock(''),44000)).map(r=>r.outcome),Array(3).fill('missing_marker'));
+});

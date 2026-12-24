@@ -1,4 +1,6 @@
+import {SOURCES} from './radar.js';
 const CHECK_URLS=new Set([
+ ...Object.values(SOURCES).filter(s=>s.kind==='page').map(s=>s.url),
 'https://www.lifelinesupport.org/','https://airtalkwireless.com/','https://www.t-mobile.com/offers/free-trial','https://www.visible.com/plans','https://www.visible.com/free-trial','https://www.chase.com/personal/offers/chase-total-checking-account-offer','https://www.irs.gov/tin/itin/volunteer-income-tax-assistance-vita-sites-with-itin-services',
 'https://www.irs.gov/newsroom','https://www.consumerfinance.gov/about-us/newsroom/'
 ]);
