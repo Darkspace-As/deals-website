@@ -38,9 +38,9 @@ if(typeof navigator!== "undefined" && "serviceWorker" in navigator && window.isS
   const b=document.createElement('button');
   b.type='button';b.textContent=text;b.disabled=disabled;b.onclick=fn;return b;
  }
- function pager(target,p,go,withFilter=true){
+ function pager(target,p,go,withFilter=true,footer=false){
   const bar=document.createElement('div'),label=document.createElement('span');
-  bar.className='list-pages';
+  bar.className=footer?'list-footer':'list-pages';
   label.textContent='共 '+p.total+' 条 · 本页 '+p.count+' 条 · '+p.number+' / '+Math.max(1,Math.ceil(p.total/p.size));
   bar.append(label,button('上一页',()=>go(p.number-1,p.term),p.number<=1),
    button('下一页',()=>go(p.number+1,p.term),p.number*p.size>=p.total));
@@ -51,7 +51,7 @@ if(typeof navigator!== "undefined" && "serviceWorker" in navigator && window.isS
    input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();go(1,input.value);}};
    bar.append(input,button('筛选',()=>go(1,input.value)));
   }
-  target.prepend(bar);
+  if(footer)target.append(bar);else target.prepend(bar);
  }
  function render(pages,reload){
   for(const [key,p] of Object.entries(pages)){
@@ -63,10 +63,11 @@ if(typeof navigator!== "undefined" && "serviceWorker" in navigator && window.isS
    };
    if(key==='documents'){
     const input=byId('filter');
-    input.onchange=()=>go(1,input.value);
-    input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();input.blur();}};
+    byId('apply-filter').onclick=()=>go(1,input.value);
+    input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();input.blur();go(1,input.value);}};
    }
    pager(target,p,go,key!=='documents');
+   if(p.total>p.size)pager(target,p,go,false,true);
   }
  }
  function coverage(s){

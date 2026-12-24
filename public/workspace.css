@@ -29,11 +29,11 @@ body{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
 .workspace-auth.is-connected form[hidden]{display:none!important}
 .workspace-subpage .workspace-auth.is-connected{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .workspace-auth.is-connected :is(h2,#status){margin:0}
-.workspace-subpage .list-pages{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:16px 0;color:var(--muted);font-size:13px}
-.workspace-subpage .list-pages span{margin-right:auto}
-.workspace-subpage .list-pages input{flex:1 1 130px;width:auto;min-width:0;max-width:260px;margin:0}
-.workspace-subpage .list-pages button{margin:0;padding:8px 12px}
-.list-pages button:disabled{opacity:.55;cursor:default}
+.workspace-subpage :is(.list-pages,.list-footer){display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:16px 0;color:var(--muted);font-size:13px}
+.workspace-subpage :is(.list-pages,.list-footer) span{margin-right:auto}
+.workspace-subpage :is(.list-pages,.list-footer) input{flex:1 1 130px;width:auto;min-width:0;max-width:260px;margin:0}
+.workspace-subpage :is(.list-pages,.list-footer) button{margin:0;padding:8px 12px}
+:is(.list-pages,.list-footer) button:disabled{opacity:.55;cursor:default}
 #comparison{overflow-x:auto;overscroll-behavior-inline:contain}
 #comparison table{min-width:520px;table-layout:fixed}
 #comparison td{overflow-wrap:anywhere}
@@ -41,9 +41,10 @@ body{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
 @media(max-width:1024px){
  .workspace-content :is(input,select,textarea){font-size:16px!important;max-width:100%;min-width:0;scroll-margin-block:80px 24vh}
  .workspace-home .hero-actions .button,.workspace-content button,.workspace-link,#workspace-menu,#theme-toggle{min-height:44px}
- .workspace-subpage .list-pages span{flex-basis:100%}
+ .workspace-subpage :is(.list-pages,.list-footer) span{flex-basis:100%}
 }
 @media(max-width:860px){
  .workspace-top{padding-top:env(safe-area-inset-top);min-height:calc(60px + env(safe-area-inset-top))}
- #workspace-nav{max-height:calc(100dvh - 60px - env(safe-area-inset-top));overflow-y:auto;padding-bottom:max(18px,env(safe-area-inset-bottom))}
+ #workspace-nav{top:calc(60px + env(safe-area-inset-top));max-height:calc(100dvh - 60px - env(safe-area-inset-top));overflow-y:auto;padding-bottom:max(18px,env(safe-area-inset-bottom))}
 }
+.workspace-subpage :has(> .list-pages){scroll-margin-top:calc(80px + env(safe-area-inset-top))}

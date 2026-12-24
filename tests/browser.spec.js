@@ -94,10 +94,11 @@ test('authentication failure, private note, navigation, export and revoked acces
  await expect(page.locator('#notes')).toBeEmpty();
 });
 test('filtered pages, public AI evidence and logical download',async({page})=>{
+ await page.setViewportSize({width:375,height:667});
  await login(page,'discovery');
- await page.locator('#documents .list-pages').getByText('下一页').click();
+ await page.locator('#documents .list-footer').getByText('下一页').click();
  await expect(page.locator('#documents article')).toHaveCount(1);
- await page.fill('#filter','模拟公告');await page.press('#filter','Enter');
+ await page.fill('#filter','模拟公告');await page.click('#apply-filter');
  await expect(page.locator('#documents article')).toHaveCount(25);
  await login(page,'assistant');
  await page.locator('details summary').first().click();
@@ -111,14 +112,14 @@ test('filtered pages, public AI evidence and logical download',async({page})=>{
 });
 test('PWA upgrade, offline shell, recovery and cache isolation',async({page,context,browserName})=>{
  await page.setViewportSize({width:1280,height:720});await page.goto('/offline');
- await page.evaluate(()=>caches.open('overseas-radar-shell-v10').then(()=>true));
+ await page.evaluate(()=>caches.open('overseas-radar-shell-v11').then(()=>true));
  await page.goto('/');
  await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:8000});
  const manifest=await page.evaluate(()=>fetch('/manifest.webmanifest').then(r=>r.json()));
  for(const icon of manifest.icons)expect((await page.request.get(icon.src)).ok()).toBeTruthy();
  await login(page,'personal');
- const cache=await page.evaluate(async()=>({keys:await caches.keys(),paths:(await (await caches.open('overseas-radar-shell-v11')).keys()).map(r=>new URL(r.url).pathname)}));
- expect(cache.keys).not.toContain('overseas-radar-shell-v10');
+ const cache=await page.evaluate(async()=>({keys:await caches.keys(),paths:(await (await caches.open('overseas-radar-shell-v12')).keys()).map(r=>new URL(r.url).pathname)}));
+ expect(cache.keys).not.toContain('overseas-radar-shell-v11');
  expect(cache.paths.sort()).toEqual(['/offline','/radar-icon.svg','/reconnect.js','/workspace.css']);
  await context.setOffline(true);
  try{
@@ -170,4 +171,33 @@ test('candidate review requires confirmation and preserves the original evidence
  await expect(record.locator('a').first()).toHaveAttribute('href',url);
  await record.getByText('查看历史').click();
  await expect(record.locator('h4').first()).toContainText('created');
+});
+
+test('phone paging preserves drafts and mocked delivery is claimed once',async({page,request,browserName})=>{
+ await page.setViewportSize({width:375,height:667});
+ const api='/api/admin/notifications';
+ const read=async()=> (await request.get(api,{headers})).json();
+ const channel=browserName==='webkit'?'email':'telegram';
+ const settings={new_items:true,changes:true,expiry:true,health:true,daily:true,weekly:true,
+  telegram:false,email:false,keyword:'',category:'',expiry_days:7};
+ const save=async data=>expect((await request.put(api+'/settings',{headers,data})).ok()).toBeTruthy();
+ await save({...settings,[channel]:true});
+ try{
+  const run=async()=> (await request.post(api+'/run',{headers})).json();
+  const first=await run();
+  expect(first.delivery).toEqual([{channel,status:'accepted'}]);
+  const repeat=await run();
+  expect(repeat.count).toBe(0);
+  expect(repeat.delivery).toEqual([]);
+  expect((await read()).deliveries.filter(r=>r.channel===channel)).toHaveLength(1);
+ }finally{await save(settings);}
+ await login(page,'notifications');
+ const input=page.locator('#settings [name=keyword]');
+ await input.fill('unsaved');
+ await page.locator('#messages .list-footer').getByText('下一页').click();
+ await expect(page.locator('#messages .list-pages')).toContainText('2 /');
+ await expect(input).toHaveValue('unsaved');
+ await fits(page);
+ await page.click('#logout');
+ await expect(input).toHaveValue('');
 });
