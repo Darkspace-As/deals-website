@@ -125,3 +125,40 @@ test('concurrent multi-state conflict is explicit',()=>{
  b.checks[1]='na';c.checks[1]='fail';
  assert.deepEqual(merge(a,b,c).collisions,[{index:1,local:'na',remote:'fail'}]);
 });
+
+test('advisory business usage does not change authorization, save limit or touch public DB',async()=>{
+ const db=database(),h={cookie:cookie+'; __Host-lab-usage=1150'};
+ const res=await call(db,null,h);
+ assert.equal(res.headers.get('x-lab-last-used'),'1150');
+ assert.equal((await res.json()).revision,0);
+ assert.equal((await call(db,null,{cookie:'__Host-lab-usage=12'})).status,403);
+ assert.equal((await call(db,null,{cookie:cookie+'; __Host-lab-usage=3000'})).headers.get('x-lab-last-used'),null);
+ db.sql.close();
+});
+test('exports distinguish unsent changes, include both device results and escape report HTML',async()=>{
+ const {reportModel,html,plain,download}=await import('../scripts/lab-assets/checklist-export.js');
+ const data=empty(),issue=report('<script>alert(1)</script>');
+ Object.assign(issue.values,{'验收设备':'iPad','关联项目':'输入与翻页','影响':'无法继续'});
+ data.reports.push(issue);
+ data.checks[5]='fail';data.checks[2]='na';
+ const meta={revision:10,devices:[{confirmed:true},null],admin:'never-export'};
+ const draft=reportModel(data,meta,false);
+ assert.match(plain(draft),/本页副本/);
+ const partial=reportModel(data,meta,true);
+ assert.match(plain(partial),/尚未双端确认/);
+ assert.equal(partial.summary[1].fail,1);assert.equal(partial.summary[0].na,1);
+ assert.equal(partial.impact['无法继续'],1);
+ assert.ok(!html(partial).includes('<script>'));
+ meta.devices[1]={confirmed:true};
+ const full=reportModel(data,meta,true);
+ assert.match(full.label,/版本 10 · 双端已确认/);
+ assert.equal(JSON.parse(await download(full,'JSON').text()).issues[0]['关联项目'],'输入与翻页');
+ for(const format of ['TXT','JSON','HTML'])assert.ok(!(await download(full,format).text()).includes('never-export'));
+});
+test('legacy pending delta keeps per-device edits when a second device has already upgraded',()=>{
+ const old={checks:Array(12).fill(false),reports:[]};
+ const local=structuredClone(old);local.checks[7]=true;
+ const remote=empty();remote.checks[8]='na';
+ const merged=merge(upgrade(old),upgrade(local),remote).data;
+ assert.equal(merged.checks[9],'pass');assert.equal(merged.checks[8],'na');
+});
