@@ -1,0 +1,72 @@
+:root{
+  --paper:#f6f6f5;--surface:white;--ink:#171717;--muted:#60605e;--line:#dededc;
+  font:16px/1.55 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--ink);background:var(--paper);-webkit-text-size-adjust:100%;
+  scroll-padding-block:18px calc(132px + env(safe-area-inset-bottom));
+}
+@media(prefers-color-scheme:dark){
+  :root{--paper:#141414;--surface:#202020;--ink:#fafafa;--muted:#bcbcbc;--line:#474747}
+}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1120px;padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) calc(138px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+a,button,summary,input,select,textarea{color:inherit;font:inherit;touch-action:manipulation}
+button,summary,label,a{cursor:pointer}
+button,a,summary{min-height:44px;align-items:center}
+button,a{display:inline-flex;justify-content:center;gap:6px;text-decoration:none;font-size:14px;font-weight:600}
+button{padding:0 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+button:active{opacity:.7}
+[hidden]{display:none!important}
+header,.heading,.buttons{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{height:60px;border-bottom:1px solid var(--line)}
+header a{font-size:17px;font-weight:700}
+header>span,output,thead,p,#message,th span{color:var(--muted);font-size:14px;font-weight:400}
+header>span,thead{font-size:13px}
+h1{font-size:clamp(29px,4vw,38px);letter-spacing:-.04em;line-height:1.2;margin:0}
+.intro{margin:20px 0 10px}
+h2{font-size:20px;letter-spacing:-.02em;margin:0}
+p{margin:4px 0}
+.panels{display:grid;gap:18px;margin-top:22px;align-items:start;grid-template-columns:minmax(0,1fr)}
+section{padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:18px;min-width:0}
+.heading{min-height:44px}
+progress{display:block;appearance:none;width:100%;height:5px;border:none;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0 14px}
+progress::-webkit-progress-bar{background:var(--line)}
+progress::-webkit-progress-value{background:var(--ink);border-radius:6px}
+progress::-moz-progress-bar{background:var(--ink)}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:400;padding:5px 0}
+thead th:not(:first-child){width:clamp(49px,8vw,66px);text-align:center}
+tbody th{padding:14px 4px 14px 0}
+th span{display:block;margin-top:4px;font-size:13px}
+tbody tr,details{border-top:1px solid var(--line)}
+td{padding:0}
+td label{min-height:62px;display:grid;place-items:center}
+input[type=checkbox]{width:25px;height:25px;margin:0;cursor:pointer;accent-color:var(--ink)}
+.jump{font-size:14px;font-weight:500;border-bottom:1px solid var(--line)}
+#feedback p{margin:10px 0 14px}
+summary{padding:13px 0;font-weight:600;overflow-wrap:anywhere}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 18px}
+.fields label{display:block;font-size:14px}
+.wide{grid-column:1/-1}
+input:not([type=checkbox]),select,textarea{border:1px solid var(--line);background:var(--surface);border-radius:10px;margin:5px 0 0;width:100%;min-width:0;min-height:46px;font-size:16px;padding:9px;display:block;scroll-margin-block:12px 22vh}
+textarea{resize:vertical;min-height:84px}
+#clear,.remove{color:var(--muted);background:none;border:none;padding:0;text-decoration:underline;text-underline-offset:4px}
+#clear{margin:12px 0}
+.remove{justify-self:start}
+footer{position:fixed;inset:auto 0 0;background:var(--surface);border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.buttons{max-width:540px;margin:auto}
+.buttons button{flex:1;padding:0 4px;min-height:48px;font-size:15px}
+#save{background:var(--ink);color:var(--surface);border-color:var(--ink);flex:1.35}
+#message:not(:empty){display:block;text-align:center;font-size:13px;margin-bottom:7px}
+@media(min-width:760px){
+  body{padding-inline:max(24px,env(safe-area-inset-left),env(safe-area-inset-right))}
+  .panels{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .jump{display:none}
+  section{padding:20px}
+  thead th:not(:first-child){width:52px}
+}
+@media(max-width:370px){
+  section{padding:12px}
+  .fields{grid-template-columns:minmax(0,1fr)}
+  .buttons button{font-size:14px}
+  #save svg{display:none}
+}

@@ -13,14 +13,14 @@ function withinTestWindow(until){
  return Number.isSafeInteger(deadline)&&deadline>Date.now();
 }
 const reject=status=>new Response(null,{status,headers});
-const login=()=>new Response(`<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+const login=checklist=>new Response(`<!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>海外雷达 · 隔离测试</title>
 <style>body{font:16px/1.6 system-ui;max-width:26rem;margin:12vh auto;padding:1.25rem;color:#222}
 input,button{display:block;font:inherit;width:100%;box-sizing:border-box;border:1px solid #888;border-radius:12px;padding:12px;margin:8px 0 20px}
 button{background:#222;color:white}p{color:#555}</style>
 <h1>海外雷达 · 隔离测试</h1><p>仅使用虚构资料。外部服务均为模拟，切勿输入真实个人信息。</p>
-<form method="post" action="/__lab/access"><label>测试访问码<input name="code" type="password" autocomplete="off" maxlength="80" required></label><button>进入测试站</button></form></html>`,
+<form method="post" action="/__lab/access${checklist?'?next=checklist':''}"><label>测试访问码<input name="code" type="password" autocomplete="off" maxlength="80" required></label><button>进入测试站</button></form></html>`,
  {headers:{...headers,'referrer-policy':'same-origin','content-type':'text/html;charset=utf-8','content-security-policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"}});
 
 export async function replay(minute,env){
@@ -51,13 +51,13 @@ export default {
     !(Number(request.headers.get('content-length'))>0&&Number(request.headers.get('content-length'))<200))return reject(403);
    const code=new URLSearchParams(await request.text()).get('code');
    if(!await tokenMatches(code,env.LAB_ACCESS))return reject(403);
-   return new Response(null,{status:303,headers:{...headers,location:'/',
+   return new Response(null,{status:303,headers:{...headers,location:u.searchParams.get('next')==='checklist'?'/checklist':'/',
     'set-cookie':cookie+'='+code+'; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800'}});
   }
   const manifest=['/manifest.webmanifest','/icon-192.png','/icon-512.png','/radar-icon.svg'].includes(p)&&request.method==='GET';
   const pass=(request.headers.get('cookie')||'').split(';').map(v=>v.trim()).find(v=>v.startsWith(cookie+'='))?.slice(cookie.length+1);
   if(!manifest&&!await tokenMatches(pass,env.LAB_ACCESS)){
-   if(request.method==='GET'&&request.headers.get('accept')?.includes('text/html')&&!p.startsWith('/api/'))return login();
+   if(request.method==='GET'&&request.headers.get('accept')?.includes('text/html')&&!p.startsWith('/api/'))return login(['/checklist','/checklist/','/checklist.html'].includes(p));
    return reject(403);
   }
   if(p.startsWith('/api/')||p.startsWith('/__lab/')){
@@ -75,10 +75,12 @@ export default {
   const asset=await env.ASSETS.fetch(request);
   const h=new Headers(asset.headers);
   h.set('x-robots-tag','noindex, nofollow');
+  if(p.startsWith('/checklist'))h.set('cache-control','no-store');
   if(h.get('content-type')?.includes('text/html')){
    h.set('cache-control','no-store');h.delete('etag');h.delete('content-length');
    const html=(await asset.text()).replace(/<span class="workspace-title">[^<]*/,'<span class="workspace-title">隔离测试')
-    .replace(/<title>/,'<title>【模拟】');
+    .replace(/<title>/,'<title>【模拟】')
+    .replace('<div class="hero-actions">','<div class="hero-actions"><a class="button" href="/checklist">实机验收与反馈</a> ');
    return new Response(html,{status:asset.status,headers:h});
   }
   return new Response(asset.body,{status:asset.status,headers:h});
