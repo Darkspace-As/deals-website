@@ -12,7 +12,7 @@
 ![Cloudflare](https://img.shields.io/badge/Cloudflare-Workers-F38020?style=flat-square)
 ![Database](https://img.shields.io/badge/Database-D1-475569?style=flat-square)
 ![Platform](https://img.shields.io/badge/Platform-Web%20%2F%20PWA-475569?style=flat-square)
-[![Tests](https://img.shields.io/badge/Last%20build-65%20tests-15803d?style=flat-square)](docs/PROJECT_STATUS.md)
+[![Tests](https://img.shields.io/badge/Node%2024-80%20tests-15803d?style=flat-square)](docs/PROJECT_STATUS.md)
 
 [**休眠与恢复指南**](docs/HIBERNATION.md) · [功能导航](#功能导航) · [快速开始](#快速开始) · [开发日志](docs/CHANGELOG.md)
 
@@ -26,13 +26,13 @@
 
 与单纯的优惠列表不同，海外雷达将公开资源、自动化情报、私人收藏和系统运维组织在统一的工作区中，采用简洁的黑白灰界面，支持桌面、移动设备以及 PWA。
 
-> 当前版本为 **V1.0 RC1（正式版候选）**。主要功能已部署并实际运行过。自 2026-12-03 起开发与云端业务均进入休眠：公开入口、预览入口和 Cron 已关闭，构建路径已排除全部变更；代码、Worker、两个 D1 与密钥保留。稳定版验收及外部服务仍有待完成事项。详见 [项目状态](docs/PROJECT_STATUS.md) 与 [后续路线图](docs/ROADMAP.md)。封面为界面示意，而非实机截图。
+> **2026-12-24 · 开发已恢复，生产保持休眠。** V1.0 RC1 进入稳定性验收。没有部署本分支、恢复入口或启动 Cron。封面为示意图。详见 [当前验证范围](docs/PROJECT_STATUS.md)、[分步上线与回滚](docs/RECOVERY.md)。
 
-## 当前状态：休眠封存
+## 当前状态
 
 [![Status](https://img.shields.io/badge/Status-Hibernated-71717a?style=flat-square)](docs/HIBERNATION.md)
 
-网站暂不可访问，后台采集暂停。恢复无需重建应用或数据库。两个完整 SQL 导出已生成，独立文件仍需所有者保存并验收。详细操作见 [休眠与恢复指南](docs/HIBERNATION.md)。
+本地双库、模拟采集与外发、任务租约、分页、移动端和 SQL 恢复演练已验证。历史云端状态见 [休眠记录](docs/HIBERNATION.md)。生产备份仍需重新核验、独立保存与隔离恢复。
 
 ## 核心功能
 
@@ -77,17 +77,25 @@
 
 ### 本地开发
 
-需要支持 `node:sqlite` 的 Node.js 版本及 npm（推荐 Node.js 22.13+）。
+使用 Node.js 24 和 npm，保留 lockfile。
 
 ```bash
 npm ci
 npm test
-npx wrangler d1 migrations apply DB --local
-npx wrangler d1 migrations apply PRIVATE_DB --local
+npm run local:init
 npm run dev
 ```
 
-以上仅使用本地数据库和开发服务。不要添加 `--remote`，不要使用真实管理员密钥测试；AI 调用涉及云端模型，测试请使用模拟接口或单独授权配置。正式部署前应先审查迁移及 Cloudflare 账户绑定。
+在终端显示的 127.0.0.1 地址打开网站。开发环境使用两个本地 D1、合成资料及模拟服务，登录值为 `synthetic-only-administrator-token-0000`。跨页需重新登录。不要复用虚构密钥或提交本地数据。旧 phase1 只有单库。
+
+```bash
+npm run dry-run
+npm run test:restore
+npx playwright install chromium webkit
+npm run test:browser
+```
+
+[运行说明](docs/RECOVERY.md) 包含截图路径、成本估算、采集参数及生产授权顺序。当前首页仍在浏览器内搜索，分页拉取公开资源，不上传搜索词。
 
 ## 技术架构
 
@@ -113,6 +121,7 @@ flowchart TD
 
 | 运行时配置 | 用途 |
 | --- | --- |
+| `DISCOVERY_BATCH` / `DISCOVERY_PAGE_SIZE` / `DISCOVERY_TIMEOUT_MS` | 默认每轮 2 个词、每词 20 条、抓取总时限 15000 毫秒 |
 | `ADMIN_TOKEN` | 必需的管理员 Secret |
 | `DB` / `PRIVATE_DB` | 独立公开与私人 D1 绑定 |
 | `AI` | Workers AI 绑定 |
