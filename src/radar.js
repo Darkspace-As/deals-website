@@ -95,8 +95,8 @@ export async function runRadar(db,fetcher=fetch,now=Math.floor(Date.now()/1000))
  return report;
 }
 export async function radarApi(request,env,{run,authorized,json,error,readBody}) {
- if(!env.DB)return error(503,'database_unavailable');
  if(!await authorized(request,env))return error(env.ADMIN_TOKEN?401:403,env.ADMIN_TOKEN?'unauthorized':'admin_not_configured');
+ if(!env.DB)return error(503,'database_unavailable');
  const path=new URL(request.url).pathname,method=request.method,db=env.DB;
  const {page,pages,params}=lists(request,db);
  if(method==='GET'&&path==='/api/admin/radar'){

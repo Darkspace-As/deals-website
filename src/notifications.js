@@ -29,7 +29,9 @@ export async function deliver(env,channel,fetcher=fetch){
  try{
   const r=await fetcher(url,{method:'POST',redirect:'manual',signal:controller.signal,headers:{'Content-Type':'application/json',...(!telegram?{Authorization:'Bearer '+env.RESEND_API_KEY}:{})},body:JSON.stringify(body)});
   if(!r.ok)return r.status>=400&&r.status<500&&r.status!==408?'rejected_'+r.status:'unconfirmed';
-  const v=await r.json();return (telegram?v.ok===true:typeof v.id==='string'&&v.id.length>0)?'accepted':'unconfirmed';
+  const v=await r.json();
+  if(telegram&&v.ok===false&&Number.isInteger(v.error_code)&&v.error_code>=400&&v.error_code<500&&v.error_code!==408)return 'rejected_'+v.error_code;
+  return (telegram?v.ok===true:typeof v.id==='string'&&v.id.length>0)?'accepted':'unconfirmed';
  }catch{return 'unconfirmed';}finally{clearTimeout(timer);}
 }
 async function insert(db,key,kind,title,body){
@@ -103,10 +105,14 @@ export async function runNotifications(env,now=Date.now(),fetcher=fetch,jobResul
   }
   if(s.daily&&p.hour>=8){const key='daily:'+p.daily.key;if(!await db.prepare('SELECT id FROM notifications WHERE event_key=?').bind(key).first())add(key,'daily',p.daily.key+' 情报日报',await report(pub,p.daily));}
   if(s.weekly&&p.weekday===1&&p.hour>=8){const key='weekly:'+p.weekly.key;if(!await db.prepare('SELECT id FROM notifications WHERE event_key=?').bind(key).first())add(key,'weekly',p.weekly.key+' 起一周情报周报',await report(pub,p.weekly));}
-  // Each row has four parameters; 25 rows fit D1's 100-parameter limit.
-  for(let i=0;i<pending.length;i+=25){
-   const part=pending.slice(i,i+25);
-   const r=await db.prepare('INSERT OR IGNORE INTO notifications(event_key,kind,title,body) VALUES '+part.map(()=>'(?,?,?,?)').join(',')).bind(...part.flat()).run();
+  // Bound each JSON payload and avoid rewriting the AUTOINCREMENT sequence
+  // for already-notified rows during overlapping seven-day sweeps.
+  for(let i=0;i<pending.length;i+=100){
+   const part=JSON.stringify(pending.slice(i,i+100));
+   const r=await db.prepare(`INSERT OR IGNORE INTO notifications(event_key,kind,title,body)
+    SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]'),
+     json_extract(value,'$[2]'),json_extract(value,'$[3]') FROM json_each(?)
+    WHERE NOT EXISTS(SELECT 1 FROM notifications WHERE event_key=json_extract(value,'$[0]'))`).bind(part).run();
    count+=r.meta?.changes||0;
   }
   for(const cursor of cursors)await cursor.run();

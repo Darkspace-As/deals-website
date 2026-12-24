@@ -153,3 +153,21 @@ test('home authentication and CRUD with archive, restoration and history',async(
  expect(list.headers()['cache-control']).toContain('public');
  expect((await request.get('/api/records',{headers})).headers()['cache-control']).toBe('no-store');
 });
+
+test('candidate review requires confirmation and preserves the original evidence',async({page,browserName})=>{
+ await login(page,'quality');
+ const candidate=page.locator('#candidates article').filter({hasText:'模拟公告'}).first();
+ const url=await candidate.locator('a').getAttribute('href');
+ await candidate.locator('button').click();
+ const title='人工核验样例 '+browserName;
+ for(const [field,value] of Object.entries({title,provider:'Example',summary:'Fixture',amount:'Unknown',details:'Sample'}))
+  await page.fill('#promote [name='+field+']',value);
+ await page.locator('#promote button').first().click();
+ await expect(page.locator('#promote')).toBeVisible();
+ await page.check('#promote [name=confirm]');
+ await page.locator('#promote button').first().click();
+ const record=page.locator('#records article').filter({hasText:title});
+ await expect(record.locator('a').first()).toHaveAttribute('href',url);
+ await record.getByText('查看历史').click();
+ await expect(record.locator('h4').first()).toContainText('created');
+});

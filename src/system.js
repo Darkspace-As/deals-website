@@ -22,7 +22,7 @@ export async function runLogged(env,name,fn){
  try{result=await fn();}catch(e){await finish('error');throw e;}
  const partial=Array.isArray(result)
   ?result.some(x=>!['ok','no_due','reachable','unsupported'].includes(x.outcome||x.status||'ok'))
-  :result?.content?.outcome==='fetch_failed'||['failed','quota_exhausted'].includes(result?.report?.outcome)||result?.warning;
+  :result?.content?.outcome==='fetch_failed'||['failed','quota_exhausted'].includes(result?.report?.outcome)||result?.warning||result?.backlog;
  const outcome=partial?'check_results':'ok';
  return (await finish(outcome)).meta?.changes?{outcome,result}:{outcome:'superseded'};
 }

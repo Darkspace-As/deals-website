@@ -1,10 +1,10 @@
 import {systemApi,jobs,runLogged,moduleRun} from "./system.js";
 import {assistantApi} from "./assistant.js";
-import {runNotifications,notificationApi,recordScheduledFailure} from "./notifications.js";
+import {notificationApi,recordScheduledFailure} from "./notifications.js";
 import {personalApi} from "./personal.js";
-import {runQuality,qualityApi,effectiveStatus} from "./quality.js";
-import {runDiscovery,discoveryApi} from "./discovery.js";
-import {runRadar,radarApi} from "./radar.js";
+import {qualityApi,effectiveStatus} from "./quality.js";
+import {discoveryApi} from "./discovery.js";
+import {radarApi} from "./radar.js";
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
   "cache-control": "no-store",

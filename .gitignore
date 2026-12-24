@@ -48,3 +48,7 @@ exports/
 playwright-report/
 test-results/
 public/icon-*.png
+overseas-radar-private.md
+*.bak
+*.sqlite-wal
+*.sqlite-shm

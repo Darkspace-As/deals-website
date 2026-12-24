@@ -294,6 +294,7 @@
     });
     $('#admin-load').addEventListener('click', async () => {
       state.token = $('#token').value;
+      $('#token').value = '';
       try { await reloadAdmin(); showNotice($('#admin-message'), '管理数据已加载。', ''); }
       catch (error) { $('#admin-data-status').textContent = '加载失败'; $('#admin-data-status').className = 'status status-error'; showNotice($('#admin-message'), friendlyError(error), 'error'); }
     });

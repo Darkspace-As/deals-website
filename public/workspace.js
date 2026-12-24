@@ -32,7 +32,7 @@ if(typeof navigator!== "undefined" && "serviceWorker" in navigator && window.isS
   network:'网络连接中断，请检查网络后重试'
  };
  function error(e){
-  return messages[e.message]||(e instanceof TypeError?'请求失败，请检查网络连接':'操作未完成，请检查输入并刷新重试');
+  return (Object.hasOwn(messages,e.message)?messages[e.message]:null)||(e instanceof TypeError?'请求失败，请检查网络连接':'操作未完成，请检查输入并刷新重试');
  }
  function button(text,fn,disabled=false){
   const b=document.createElement('button');
@@ -72,7 +72,7 @@ if(typeof navigator!== "undefined" && "serviceWorker" in navigator && window.isS
  function coverage(s){
   const next=!s.enabled?'暂停':!s.next_check||s.next_check*1000<=Date.now()?'已到期':new Date(s.next_check*1000).toLocaleString('zh-CN');
   const range=s.window_end?new Date(s.window_end*1000).toISOString().slice(0,10):null;
-  const progress=s.term?(range?' · 截至 '+range+' 的 30 日窗口 · 已扫描 '+s.scanned+' / '+(s.available??'未知')+' · 跳过 '+s.skipped+(s.page>1?' · 待续第 '+s.page+' 页':' · 已到末页'):' · 暂无覆盖记录'):(s.kind==='rss'?' · 每次至多 20 项':' · 页面指纹');
+  const progress=s.term?(range?' · 截至 '+range+' 的 30 日窗口 · 已扫描 '+s.scanned+' / '+(s.available??'未知')+' · 跳过 '+s.skipped+(s.page>1?' · 待续第 '+s.page+' 页 · 剩余 '+(s.available===null?'未知':Math.max(0,s.available-s.scanned))+' 项':' · 已到末页'):' · 暂无覆盖记录'):(s.kind==='rss'?' · 每次至多 20 项':' · 页面指纹');
   return '上次成功 '+(s.last_success?s.last_success+' UTC':'暂无')+' · 下次检查 '+next+' · 连续失败 '+s.failures+' · 待审核 '+s.pending+progress;
  }
  function download(blob,name){
@@ -81,7 +81,7 @@ if(typeof navigator!== "undefined" && "serviceWorker" in navigator && window.isS
  }
  window.RadarUI={query,render,pager,error,coverage,download};
  if(location.hostname==='127.0.0.1'||location.hostname==='localhost'){
-  const label=document.querySelector('.workspace-kicker');
+  const label=document.querySelector('.workspace-kicker,.hero .eyebrow');
   if(label)label.textContent='海外雷达 / 本地测试 · 模拟服务';
  }
  const panel=byId('panel'),auth=document.querySelector('.workspace-auth');
