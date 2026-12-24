@@ -4,6 +4,14 @@ import {bindings} from './sandbox.mjs';
 
 const cookie='__Host-radar-lab';
 const headers={'cache-control':'no-store','x-robots-tag':'noindex, nofollow','referrer-policy':'no-referrer'};
+// Explicit opt-in for an existing lab. The owner closes it after both devices
+// have been tested. Unknown settings and expired timestamps must fail closed.
+function withinTestWindow(until){
+ if(until==='device-acceptance')return true;
+ if(typeof until!=='string'||!/^\d+$/.test(until))return false;
+ const deadline=Number(until);
+ return Number.isSafeInteger(deadline)&&deadline>Date.now();
+}
 const reject=status=>new Response(null,{status,headers});
 const login=()=>new Response(`<!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -35,7 +43,7 @@ export default {
   const u=new URL(request.url),p=u.pathname;
   if(!env.LAB_HOST||u.host!==env.LAB_HOST||u.protocol!=='https:'||
     ![env.LAB_ACCESS,env.LAB_ADMIN].every(s=>/^[a-zA-Z0-9_-]{40,64}$/.test(s))||
-    env.LAB_ACCESS===env.LAB_ADMIN||!(Number(env.LAB_UNTIL)>Date.now()))return reject(403);
+    env.LAB_ACCESS===env.LAB_ADMIN||!withinTestWindow(env.LAB_UNTIL))return reject(403);
   if(request.method!=='GET'&&request.method!=='HEAD'&&request.headers.get('origin')&&
    request.headers.get('origin')!==u.origin)return reject(403);
   if(p==='/__lab/access'&&request.method==='POST'){
