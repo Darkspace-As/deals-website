@@ -1,5 +1,13 @@
 # 项目状态与阶段性封存
 
+## 2026-12-24 · 双端验收第二版已部署至原测试站
+
+基于 [PR #22](https://github.com/Darkspace-As/deals-website/pull/22) 合并后的 `796e84c`。保留原地址、凭据和实机验收期限。测试清单支持设备识别、每端八项四种状态、失败关联、最近三个历史版本恢复、双端确认、三种报告及分级预警。[验收操作和额度范围](STAGING.md)
+
+本地通过 103 项 Node 测试、22 项浏览器用例、隔离双库初始化与恢复演练、部署预检及双端专项联测。云端首次检查未看到完整新版，复核后确认新版本占全部流量。WebKit 和 Chromium 在云端通过四种宽度、草稿、多格式导出、登录与同步读取检查。用过期请求和相同内容提交核对接口，部署前后既有清单内容及版本保持一致。真实变更、断网合并、恢复和确认流程用本地测试数据验证。未重新建库，未新增付费或操作生产环境。
+
+清单额度和最近业务用量自动分级。Cloudflare 账户级用量需手动输入控制台读数。实体 iPhone 与 iPad 仍待所有者验收。
+
 ## 2026-12-24 · PR #21 已合并，等待双端实机验收
 
 [PR #21](https://github.com/Darkspace-As/deals-website/pull/21) 于北京时间 2026-12-24 20:34:31 合并至 main。[最新 CI](https://github.com/Darkspace-As/deals-website/actions/runs/51584760018) 通过，[合并提交 `ad6e23d`](https://github.com/Darkspace-As/deals-website/commit/ad6e23d0a1809760f903afb80046bb7035f5196a) 的两个父提交为 `eec888f` 和 `c81c614`，文件树与通过检查的 `c81c614` 一致。
