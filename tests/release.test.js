@@ -8,7 +8,7 @@ import {backupPage,backupTables,runLogged,webSearch} from '../src/system.js';
 import worker from '../src/index.js';
 const token='abcdefghijklmnopqrstuvwxyz0123456789';
 function wrap(s){return {prepare(sql){let args=[];return {bind(...v){args=v;return this;},async first(){return s.prepare(sql).get(...args)||null;},async all(){return {results:s.prepare(sql).all(...args)};},async run(){return {meta:{changes:Number(s.prepare(sql).run(...args).changes)}};}};}};}
-function setup(){const s=new DatabaseSync(':memory:');for(const name of ['0001_schema.sql','0002_seed.sql','0003_manage_catalog.sql','0004_radar.sql','0005_discovery.sql','0006_quality.sql','0007_ai.sql','0008_release.sql'])s.exec(readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8'));return s;}
+function setup(){const s=new DatabaseSync(':memory:');for(const name of ['0001_schema.sql','0002_seed.sql','0003_manage_catalog.sql','0004_radar.sql','0005_discovery.sql','0006_quality.sql','0007_ai.sql','0008_release.sql','0009_jobs.sql'])s.exec(readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8'));return s;}
 test('production model supports chat completions, disables reasoning and storage',()=>{
  assert.equal(MODEL,'@cf/google/gemma-4-26b-a4b-it');assert.equal(modelAnswer({choices:[{message:{content:'联邦公报',reasoning_content:'hidden'}}]}),'联邦公报');
  assert.equal(modelAnswer({choices:[{message:{reasoning_content:'hidden'}}]}),'');assert.equal(modelOptions([]).chat_template_kwargs.enable_thinking,false);assert.equal(modelOptions([]).store,false);

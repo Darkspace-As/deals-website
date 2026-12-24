@@ -31,7 +31,7 @@ export async function runQuality(db,fetcher=fetch,now=Math.floor(Date.now()/1000
  return report;
 }
 export async function qualityApi(request,env,h){
- const {authorized,json,error,readBody,publicUrl,requireString,containsSensitiveData,normalizeDate,recordInput,validateRecordRelations,tagStatements,newId}=h;
+ const {run,authorized,json,error,readBody,publicUrl,requireString,containsSensitiveData,normalizeDate,recordInput,validateRecordRelations,tagStatements,newId}=h;
  if(!env.DB)return error(503,'database_unavailable');
  if(!await authorized(request,env))return error(env.ADMIN_TOKEN?401:403,env.ADMIN_TOKEN?'unauthorized':'admin_not_configured');
  const db=env.DB,path=new URL(request.url).pathname,method=request.method;
@@ -48,7 +48,7 @@ export async function qualityApi(request,env,h){
   const {results}=await db.prepare('SELECT id,event,snapshot,created_at FROM record_versions WHERE record_id=? ORDER BY id DESC LIMIT 100').bind(history[1]).all();
   return json({versions:results.map(v=>({...v,snapshot:JSON.parse(v.snapshot)}))});
  }
- if(method==='POST'&&path==='/api/admin/quality/run')return json({checks:await runQuality(db)});
+ if(method==='POST'&&path==='/api/admin/quality/run')return run('quality');
  let b;try{b=await readBody(request);}catch{return error(400,'invalid_body');}
  if(!b||typeof b!=='object'||Array.isArray(b))return error(400,'invalid_body');
  const record=path.match(/^\/api\/admin\/quality\/records\/([a-z0-9_-]{1,64})$/);

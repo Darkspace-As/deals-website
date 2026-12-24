@@ -1,4 +1,4 @@
-import {systemApi,jobs,runLogged} from "./system.js";
+import {systemApi,jobs,runLogged,moduleRun} from "./system.js";
 import {assistantApi} from "./assistant.js";
 import {runNotifications,notificationApi,recordScheduledFailure} from "./notifications.js";
 import {personalApi} from "./personal.js";
@@ -342,13 +342,14 @@ export default {
   },
   async fetch(request, env) {
     try {
+      const run=name=>moduleRun(env,name,containsSensitiveData,json,error);
       if (/^\/api\/admin\/system(?:\/|$)/.test(new URL(request.url).pathname)) return await systemApi(request,env,{authorized,json,error,readBody,containsSensitiveData});
       if (/^\/api\/admin\/assistant(?:\/|$)/.test(new URL(request.url).pathname)) return await assistantApi(request, env, {authorized,json,error,readBody,containsSensitiveData});
-      if (/^\/api\/admin\/notifications(?:\/|$)/.test(new URL(request.url).pathname)) return await notificationApi(request, env, {authorized,json,error,readBody,containsSensitiveData});
+      if (/^\/api\/admin\/notifications(?:\/|$)/.test(new URL(request.url).pathname)) return await notificationApi(request, env, {run,authorized,json,error,readBody,containsSensitiveData});
       if (/^\/api\/admin\/personal(?:\/|$)/.test(new URL(request.url).pathname)) return await personalApi(request, env, {authorized,json,error,readBody,containsSensitiveData});
-      if (/^\/api\/admin\/quality(?:\/|$)/.test(new URL(request.url).pathname)) return await qualityApi(request, env, {authorized,json,error,readBody,publicUrl,requireString,containsSensitiveData,normalizeDate,recordInput,validateRecordRelations,tagStatements,newId});
-      if (/^\/api\/admin\/discovery(?:\/|$)/.test(new URL(request.url).pathname)) return await discoveryApi(request, env, {authorized,json,error,readBody,containsSensitiveData});
-      if (/^\/api\/admin\/radar(?:\/|$)/.test(new URL(request.url).pathname)) return await radarApi(request, env, {authorized,json,error,readBody});
+      if (/^\/api\/admin\/quality(?:\/|$)/.test(new URL(request.url).pathname)) return await qualityApi(request, env, {run,authorized,json,error,readBody,publicUrl,requireString,containsSensitiveData,normalizeDate,recordInput,validateRecordRelations,tagStatements,newId});
+      if (/^\/api\/admin\/discovery(?:\/|$)/.test(new URL(request.url).pathname)) return await discoveryApi(request, env, {run,authorized,json,error,readBody,containsSensitiveData});
+      if (/^\/api\/admin\/radar(?:\/|$)/.test(new URL(request.url).pathname)) return await radarApi(request, env, {run,authorized,json,error,readBody});
       if (new URL(request.url).pathname.startsWith("/api/")) return await handleApi(request, env);
       return env.ASSETS?.fetch(request) || error(404, "not_found");
     } catch { return error(500, "internal_error"); }

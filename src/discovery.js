@@ -59,7 +59,7 @@ export async function runDiscovery(db,fetcher=fetch,now=Math.floor(Date.now()/10
  }
  return report;
 }
-export async function discoveryApi(request,env,{authorized,json,error,readBody,containsSensitiveData}){
+export async function discoveryApi(request,env,{run,authorized,json,error,readBody,containsSensitiveData}){
  if(!env.DB)return error(503,'database_unavailable');
  if(!await authorized(request,env))return error(env.ADMIN_TOKEN?401:403,env.ADMIN_TOKEN?'unauthorized':'admin_not_configured');
  const db=env.DB,p=new URL(request.url).pathname,m=request.method;
@@ -70,7 +70,7 @@ export async function discoveryApi(request,env,{authorized,json,error,readBody,c
    db.prepare('SELECT r.*,k.term FROM discovery_runs r JOIN discovery_keywords k ON k.id=r.keyword_id ORDER BY r.id DESC LIMIT 50').all()]);
   return json({keywords:keywords.results,documents:documents.results,runs:runs.results,categories:CATEGORIES});
  }
- if(m==='POST'&&p==='/api/admin/discovery/run')return json({runs:await runDiscovery(db)});
+ if(m==='POST'&&p==='/api/admin/discovery/run')return run('discovery');
  let body;try{body=await readBody(request);}catch{return error(400,'invalid_body');}
  if(!body||typeof body!=='object'||Array.isArray(body))return error(400,'invalid_body');
  if(m==='POST'&&p==='/api/admin/discovery/keywords'){

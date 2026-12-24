@@ -27,8 +27,8 @@ export async function deliver(env,channel,fetcher=fetch){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
  try{
   const r=await fetcher(url,{method:'POST',redirect:'manual',signal:controller.signal,headers:{'Content-Type':'application/json',...(!telegram?{Authorization:'Bearer '+env.RESEND_API_KEY}:{})},body:JSON.stringify(body)});
-  if(!r.ok)return 'http_'+r.status;
-  const v=await r.json();return (telegram?v.ok===true:typeof v.id==='string')?'accepted':'unconfirmed';
+  if(!r.ok)return r.status>=400&&r.status<500&&r.status!==408?'rejected_'+r.status:'unconfirmed';
+  const v=await r.json();return (telegram?v.ok===true:typeof v.id==='string'&&v.id.length>0)?'accepted':'unconfirmed';
  }catch{return 'unconfirmed';}finally{clearTimeout(timer);}
 }
 async function insert(db,key,kind,title,body){
@@ -48,45 +48,85 @@ async function report(db,p){
 export async function runNotifications(env,now=Date.now(),fetcher=fetch,jobResults=[]){
  const db=env.PRIVATE_DB,pub=env.DB;if(!db||!pub)throw Error('database_unavailable');
  const s=await db.prepare('SELECT * FROM notification_settings WHERE id=1').first(),p=periods(now),since=sqlTime(now-7*DAY);
- let count=0;const pending=[];
- const add=async(key,kind,title,body)=>{pending.push([key,kind,title,body]);};
+ let count=0,backlog=false;
+ const pending=[],cursors=[],delivery=[];
+ const add=(...row)=>pending.push(row);
+ // Each stream has an independent frozen interval. Commit its continuation
+ // only after all event inserts, so replay after interruption is safe.
+ async function scan(stream,query,start,end,consume){
+  const old=await db.prepare('SELECT * FROM notification_cursors WHERE stream=?').bind(stream).first();
+  const from=old?.start_at??start,to=old?.end_at??end;
+  const {results}=await pub.prepare(query+' ORDER BY stamp,k LIMIT 401')
+   .bind(from,to,old?.last_time??'',old?.last_key??'').all();
+  for(const row of results.slice(0,400))consume(row);
+  if(results.length>400){
+   backlog=true;
+   const last=results[399];
+   cursors.push(db.prepare('INSERT OR REPLACE INTO notification_cursors VALUES(?,?,?,?,?)').bind(stream,from,to,last.stamp,String(last.k)));
+  }else if(old)cursors.push(db.prepare('DELETE FROM notification_cursors WHERE stream=?').bind(stream));
+ }
  try{
   if(s.new_items){
-   const q=await pub.prepare("SELECT 'radar:'||id AS key,title,url,'' AS category FROM radar_items WHERE detected_at>=? AND status<>'dismissed' UNION ALL SELECT 'discovery:'||d.id,d.title,d.url,coalesce((SELECT group_concat(k.category) FROM discovery_matches m JOIN discovery_keywords k ON k.id=m.keyword_id WHERE m.document_id=d.id),'') FROM discovery_documents d WHERE d.detected_at>=? AND d.status<>'dismissed' ORDER BY key LIMIT 300").bind(since,since).all();
-   for(const row of q.results)if(matches(s,row.title,row.category))await add(row.key,'new',row.title,'发现候选情报，待人工核验。\n来源：'+row.url);
+   for(const stream of ['radar','discovery']){
+    const radar=stream==='radar';
+    const category=radar?"''":"coalesce((SELECT group_concat(k.category) FROM discovery_matches m JOIN discovery_keywords k ON k.id=m.keyword_id WHERE m.document_id=d.id),'')";
+    await scan(stream,`SELECT d.id k,detected_at stamp,title,url,${category} category
+     FROM ${radar?'radar_items':'discovery_documents'} d
+     WHERE detected_at BETWEEN ? AND ? AND (detected_at,d.id)>(?,?) AND status<>'dismissed'`,
+     since,sqlTime(now),r=>{
+      if(matches(s,r.title,r.category))add(stream+':'+r.k,'new',r.title,'发现候选情报，待人工核验。\n来源：'+r.url);
+     });
+   }
   }
-  if(s.changes){
-   const q=await pub.prepare("SELECT v.id,r.title,c.name AS category FROM record_versions v JOIN records r ON r.id=v.record_id JOIN categories c ON c.id=r.category_id WHERE v.event='updated' AND v.created_at>=? ORDER BY v.id DESC LIMIT 100").bind(since).all();
-   for(const row of q.results)if(matches(s,row.title,row.category))await add('version:'+row.id,'change',row.title,'正式资源发生修改，请到信息质量中心查看历史对比。');
-  }
+  if(s.changes)await scan('changes',`SELECT v.id k,v.created_at stamp,r.title,c.name category
+   FROM record_versions v JOIN records r ON r.id=v.record_id JOIN categories c ON c.id=r.category_id
+   WHERE v.event='updated' AND v.created_at BETWEEN ? AND ? AND (v.created_at,v.id)>(?,CAST(? AS INTEGER))`,
+   since,sqlTime(now),r=>{
+    if(matches(s,r.title,r.category))add('version:'+r.k,'change',r.title,'正式资源发生修改，请到信息质量中心查看历史对比。');
+   });
   if(s.expiry){
    const until=fmt(Date.parse(p.today+'T00:00:00Z')+s.expiry_days*DAY);
-   const q=await pub.prepare("SELECT id,title,expires_at FROM records WHERE archived_at IS NULL AND expires_at IS NOT NULL AND expires_at BETWEEN ? AND ? ORDER BY expires_at LIMIT 100").bind(p.today,until).all();
-   for(const r of q.results)await add('expiry:'+r.id+':'+r.expires_at,'expiry',r.title,'有效期至 '+r.expires_at+'（请核实官方条款）。');
+   await scan('expiry',`SELECT id k,title,expires_at stamp FROM records WHERE archived_at IS NULL
+    AND expires_at BETWEEN ? AND ? AND (expires_at,id)>(?,?)`,p.today,until,r=>{
+    if(r.stamp>=p.today)add('expiry:'+r.k+':'+r.stamp,'expiry',r.title,'有效期至 '+r.stamp+'（请核实官方条款）。');
+   });
   }
   if(s.health){
    const q=await pub.prepare("SELECT 'radar:'||id AS key,name AS label,failures,last_checked FROM radar_sources WHERE enabled=1 AND failures>0 UNION ALL SELECT 'discovery:'||id,term,failures,last_checked FROM discovery_keywords WHERE enabled=1 AND failures>0").all();
-   for(const r of q.results)await add('health:'+r.key+':'+p.today,'health',r.label,'采集连续失败 '+r.failures+' 次，请查看运行日志。');
-   const links=await pub.prepare("SELECT q.record_id,r.title,q.status FROM quality_checks q JOIN records r ON r.id=q.record_id WHERE q.url=r.source_url AND r.archived_at IS NULL AND q.status IN ('missing','error','restricted','redirect') LIMIT 100").all();
-   for(const r of links.results)await add('link:'+r.record_id+':'+r.status+':'+p.today,'health',r.title,'来源链接检查：'+r.status+'。不代表优惠已经失效。');
-   for(let i=0;i<jobResults.length;i++)if(jobResults[i].status==='rejected')await add('job:'+i+':'+p.today,'health',['监控任务','搜索任务','链接检查'][i]||'定时任务','定时任务异常退出，请查看运行日志。');
+   for(const r of q.results)add('health:'+r.key+':'+p.today,'health',r.label,'采集连续失败 '+r.failures+' 次，请查看运行日志。');
+   await scan('links',`SELECT q.record_id k,r.title,q.status,'link' stamp FROM quality_checks q JOIN records r ON r.id=q.record_id
+    WHERE q.url=r.source_url AND r.archived_at IS NULL AND q.status IN ('missing','error','restricted','redirect')
+    AND 'link' BETWEEN ? AND ? AND ('link',q.record_id)>(?,?)`,'link','link',r=>
+    add('link:'+r.k+':'+r.status+':'+p.today,'health',r.title,'来源链接检查：'+r.status+'。不代表优惠已经失效。'));
+   for(let i=0;i<jobResults.length;i++)if(jobResults[i].status==='rejected')add('job:'+i+':'+p.today,'health',['监控任务','搜索任务','链接检查'][i]||'定时任务','定时任务异常退出，请查看运行日志。');
   }
-  if(s.daily&&p.hour>=8){const key='daily:'+p.daily.key;if(!await db.prepare('SELECT id FROM notifications WHERE event_key=?').bind(key).first())await add(key,'daily',p.daily.key+' 情报日报',await report(pub,p.daily));}
-  if(s.weekly&&p.weekday===1&&p.hour>=8){const key='weekly:'+p.weekly.key;if(!await db.prepare('SELECT id FROM notifications WHERE event_key=?').bind(key).first())await add(key,'weekly',p.weekly.key+' 起一周情报周报',await report(pub,p.weekly));}
+  if(s.daily&&p.hour>=8){const key='daily:'+p.daily.key;if(!await db.prepare('SELECT id FROM notifications WHERE event_key=?').bind(key).first())add(key,'daily',p.daily.key+' 情报日报',await report(pub,p.daily));}
+  if(s.weekly&&p.weekday===1&&p.hour>=8){const key='weekly:'+p.weekly.key;if(!await db.prepare('SELECT id FROM notifications WHERE event_key=?').bind(key).first())add(key,'weekly',p.weekly.key+' 起一周情报周报',await report(pub,p.weekly));}
   // Each row has four parameters; 25 rows fit D1's 100-parameter limit.
   for(let i=0;i<pending.length;i+=25){
    const part=pending.slice(i,i+25);
    const r=await db.prepare('INSERT OR IGNORE INTO notifications(event_key,kind,title,body) VALUES '+part.map(()=>'(?,?,?,?)').join(',')).bind(...part.flat()).run();
    count+=r.meta?.changes||0;
   }
-  // At most one external notice per local day/channel. Explicit opt-in, no historical replay or automatic duplicate retry.
-  if(count>0)for(const channel of channels)if(s[channel]&&configured(env,channel)){
+  for(const cursor of cursors)await cursor.run();
+  // Only an explicit same-day 429 may be retried, once, on a later run.
+  for(const channel of channels)if(s[channel]&&configured(env,channel)){
    const key='push:'+p.today;
-   const claim=await db.prepare("INSERT OR IGNORE INTO notification_deliveries(event_key,channel,status) VALUES (?,?,'sending')").bind(key,channel).run();
-   if(claim.meta?.changes){const status=await deliver(env,channel,fetcher);await db.prepare('UPDATE notification_deliveries SET status=? WHERE event_key=? AND channel=?').bind(status,key,channel).run();}
+   let claim;
+   if(count)claim=await db.prepare("INSERT OR IGNORE INTO notification_deliveries(event_key,channel,status) VALUES (?,?,'sending')").bind(key,channel).run();
+   if(!claim?.meta?.changes){
+    claim=await db.prepare(`UPDATE notification_deliveries SET status='sending',attempts=attempts+1
+     WHERE event_key=? AND channel=? AND status='rejected_429' AND attempts=1
+     AND created_at<=datetime(?,'-1 hour')`).bind(key,channel,sqlTime(now)).run();
+   }
+   if(!claim.meta?.changes)continue;
+   const status=await deliver(env,channel,fetcher);
+   await db.prepare("UPDATE notification_deliveries SET status=? WHERE event_key=? AND channel=? AND status='sending'").bind(status,key,channel).run();
+   delivery.push({channel,status});
   }
-  await db.prepare("INSERT INTO notification_runs(outcome,new_count) VALUES ('ok',?)").bind(count).run();
-  return {count};
+  const warning=delivery.some(d=>d.status!=='accepted');
+  await db.prepare("INSERT INTO notification_runs(outcome,new_count) VALUES (?,?)").bind(warning?'check_delivery':backlog?'backlog':'ok',count).run();
+  return {count,backlog,delivery,warning};
  }catch{await db.prepare("INSERT INTO notification_runs(outcome,new_count) VALUES ('error',?)").bind(count).run();throw Error('notification_run_failed');}
 }
 export async function recordScheduledFailure(env,job,now=Date.now()){
@@ -94,7 +134,7 @@ export async function recordScheduledFailure(env,job,now=Date.now()){
  const s=await env.PRIVATE_DB.prepare('SELECT health FROM notification_settings WHERE id=1').first();
  if(s?.health)await insert(env.PRIVATE_DB,'job:'+job+':'+periods(now).today,'health',({radar:'监控任务',discovery:'搜索任务',quality:'链接检查',notifications:'通知任务',intelligence:'正文与 AI 日报'})[job]||'定时任务','定时任务异常退出，请查看 Cloudflare 日志。');
 }
-export async function notificationApi(request,env,{authorized,json,error,readBody,containsSensitiveData}){
+export async function notificationApi(request,env,{run,authorized,json,error,readBody,containsSensitiveData}){
  if(!await authorized(request,env))return error(env.ADMIN_TOKEN?401:403,env.ADMIN_TOKEN?'unauthorized':'admin_not_configured');
  if(!env.PRIVATE_DB||!env.DB)return error(503,'database_unavailable');
  const db=env.PRIVATE_DB,path=new URL(request.url).pathname,method=request.method,base='/api/admin/notifications';
@@ -102,7 +142,7 @@ export async function notificationApi(request,env,{authorized,json,error,readBod
   const [settings,messages,runs,deliveries,unread]=await Promise.all([db.prepare('SELECT * FROM notification_settings WHERE id=1').first(),db.prepare('SELECT * FROM notifications ORDER BY id DESC LIMIT 200').all(),db.prepare('SELECT * FROM notification_runs ORDER BY id DESC LIMIT 30').all(),db.prepare('SELECT * FROM notification_deliveries ORDER BY id DESC LIMIT 30').all(),db.prepare('SELECT count(*) AS n FROM notifications WHERE read_at IS NULL').first()]);
   return json({settings,messages:messages.results,runs:runs.results,deliveries:deliveries.results,unread:unread.n,configured:Object.fromEntries(channels.map(c=>[c,configured(env,c)]))});
  }
- if(method==='POST'&&path===base+'/run')return json(await runNotifications(env));
+ if(method==='POST'&&path===base+'/run')return run('notifications');
  if(method==='POST'&&path===base+'/read-all'){await db.prepare('UPDATE notifications SET read_at=CURRENT_TIMESTAMP WHERE read_at IS NULL').run();return json({ok:true});}
  const item=path.match(/^\/api\/admin\/notifications\/(\d{1,12})\/read$/);
  if(method==='POST'&&item){const r=await db.prepare('UPDATE notifications SET read_at=coalesce(read_at,CURRENT_TIMESTAMP) WHERE id=?').bind(Number(item[1])).run();return r.meta?.changes?json({ok:true}):error(404,'not_found');}
@@ -112,6 +152,7 @@ export async function notificationApi(request,env,{authorized,json,error,readBod
   if(!b||typeof b!=='object'||Array.isArray(b)||Object.keys(b).length!==fields.length||!switches.every(k=>typeof b[k]==='boolean')||!['keyword','category'].every(k=>typeof b[k]==='string'&&b[k].length<=100&&!containsSensitiveData(b[k]))||!Number.isInteger(b.expiry_days)||b.expiry_days<1||b.expiry_days>30)return error(400,'invalid_field');
   if(channels.some(c=>b[c]&&!configured(env,c)))return error(400,'channel_not_configured');
   await db.prepare('UPDATE notification_settings SET '+fields.map(k=>k+'=?').join(',')+' WHERE id=1').bind(...switches.map(k=>Number(b[k])),b.keyword.trim(),b.category.trim(),b.expiry_days).run();
+  await db.prepare('DELETE FROM notification_cursors').run();
   return json({ok:true});
  }
  return error(404,'not_found');

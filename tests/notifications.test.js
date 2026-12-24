@@ -22,7 +22,7 @@ test('external delivery is fixed destination API, fixed non-private payload, no 
 test('real SQLite notifications: dedupe, unread, expiry, digests, delivery opt-in, API',async()=>{
  const pub=new DatabaseSync(':memory:'),priv=new DatabaseSync(':memory:');
  for(const name of ['0001_schema.sql','0002_seed.sql','0003_manage_catalog.sql','0004_radar.sql','0005_discovery.sql','0006_quality.sql'])pub.exec(readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8'));
- for(const name of ['0001_personal.sql','0002_notifications.sql'])priv.exec(readFileSync(new URL('../private-migrations/'+name,import.meta.url),'utf8'));
+ for(const name of ['0001_personal.sql','0002_notifications.sql','0003_delivery.sql'])priv.exec(readFileSync(new URL('../private-migrations/'+name,import.meta.url),'utf8'));
  pub.exec("INSERT INTO radar_items(id,source_id,title,url,fingerprint,detected_at) VALUES ('test','fed-banking','Bank update','https://www.federalreserve.gov/test','hash','2026-11-29 01:00:00'); UPDATE records SET expires_at='2026-12-02' WHERE id='lifeline-communication'; UPDATE radar_sources SET failures=2 WHERE id='fed-banking';");
  const env={DB:wrap(pub),PRIVATE_DB:wrap(priv),ADMIN_TOKEN:token};
  let calls=0;const fetcher=async()=>{calls++;return new Response('{"ok":true}');};

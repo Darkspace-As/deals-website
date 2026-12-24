@@ -4,18 +4,34 @@ import {runQuality} from './quality.js';
 import {runNotifications} from './notifications.js';
 import {runIntelligence,boundedFetch} from './intelligence.js';
 import {MODEL} from './assistant.js';
-const PUB=['categories','tags','sources','records','record_tags','record_versions','radar_sources','radar_items','radar_runs','discovery_keywords','discovery_documents','discovery_matches','discovery_runs','quality_checks','quality_evidence','quality_promotions','ai_usage','system_jobs','intel_content','intel_ai_reports','automation_settings','web_search_usage','d1_migrations'];
-const PRIV=['private_folders','private_bookmarks','private_notes','private_searches','notification_settings','notifications','notification_deliveries','notification_runs','d1_migrations'];
+const PUB=['categories','tags','sources','records','record_tags','record_versions','radar_sources','radar_items','radar_runs','discovery_keywords','discovery_documents','discovery_matches','discovery_runs','quality_checks','quality_evidence','quality_promotions','ai_usage','system_jobs','system_runs','intel_content','intel_ai_reports','automation_settings','web_search_usage','d1_migrations'];
+const PRIV=['private_folders','private_bookmarks','private_notes','private_searches','notification_settings','notifications','notification_deliveries','notification_runs','notification_cursors','delivery_attempts','d1_migrations'];
 export function jobs(env,blocked){return {radar:()=>runRadar(env.DB),discovery:()=>runDiscovery(env.DB),quality:()=>runQuality(env.DB),notifications:()=>runNotifications(env),intelligence:()=>runIntelligence(env,blocked)};}
 export async function runLogged(env,name,fn){
- const db=env.DB;
- // Claim a short lease; repeated clicks or overlapping Cron calls cannot start a second job.
- const r=await db.prepare("INSERT INTO system_jobs(job,last_started,outcome,executions) VALUES (?,CURRENT_TIMESTAMP,'running',1) ON CONFLICT(job) DO UPDATE SET last_started=CURRENT_TIMESTAMP,last_finished=NULL,outcome='running',executions=executions+1 WHERE outcome<>'running' OR last_started<datetime('now','-10 minutes')").bind(name).run();
+ const db=env.DB,lease=crypto.randomUUID();
+ const r=await db.prepare(`INSERT INTO system_jobs(job,last_started,outcome,executions,lease)
+  VALUES (?,CURRENT_TIMESTAMP,'running',1,?)
+  ON CONFLICT(job) DO UPDATE SET last_started=CURRENT_TIMESTAMP,last_finished=NULL,
+  outcome='running',executions=executions+1,lease=excluded.lease
+  WHERE outcome<>'running' OR last_started<=datetime('now','-10 minutes')`).bind(name,lease).run();
  if(!r.meta?.changes)return {outcome:'already_running'};
+ const finish=outcome=>db.prepare(`UPDATE system_jobs SET last_finished=CURRENT_TIMESTAMP,outcome=?,lease=NULL
+  WHERE job=? AND lease=? AND outcome='running'`).bind(outcome,name,lease).run();
+ let result;
+ try{result=await fn();}catch(e){await finish('error');throw e;}
+ const partial=Array.isArray(result)
+  ?result.some(x=>!['ok','no_due','reachable','unsupported'].includes(x.outcome||x.status||'ok'))
+  :result?.content?.outcome==='fetch_failed'||['failed','quota_exhausted'].includes(result?.report?.outcome)||result?.warning;
+ const outcome=partial?'check_results':'ok';
+ return (await finish(outcome)).meta?.changes?{outcome,result}:{outcome:'superseded'};
+}
+export async function moduleRun(env,name,blocked,json,error){
  try{
-  const result=await fn();const partial=Array.isArray(result)?result.some(x=>!['ok','no_due','reachable','unsupported'].includes(x.outcome||x.status||'ok')):result?.content?.outcome==='fetch_failed'||result?.report?.outcome==='failed';
-  await db.prepare("UPDATE system_jobs SET last_finished=CURRENT_TIMESTAMP,outcome=? WHERE job=?").bind(partial?'check_results':'ok',name).run();return {outcome:partial?'check_results':'ok',result};
- }catch(e){await db.prepare("UPDATE system_jobs SET last_finished=CURRENT_TIMESTAMP,outcome='error' WHERE job=?").bind(name).run();throw e;}
+  const {outcome,result}=await runLogged(env,name,jobs(env,blocked)[name]);
+  if(!result)return json({outcome},409);
+  if(name==='notifications')return json({...result,outcome});
+  return json({outcome,[name==='quality'?'checks':'runs']:result});
+ }catch{return error(502,'job_failed');}
 }
 export function backupTables(scope){return scope==='public'?PUB:scope==='private'?PRIV:null;}
 export async function backupPage(db,scope,table,after){

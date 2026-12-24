@@ -87,7 +87,7 @@ export async function runRadar(db,fetcher=fetch,now=Math.floor(Date.now()/1000))
  }
  return report;
 }
-export async function radarApi(request,env,{authorized,json,error,readBody}) {
+export async function radarApi(request,env,{run,authorized,json,error,readBody}) {
  if(!env.DB)return error(503,'database_unavailable');
  if(!await authorized(request,env))return error(env.ADMIN_TOKEN?401:403,env.ADMIN_TOKEN?'unauthorized':'admin_not_configured');
  const path=new URL(request.url).pathname,method=request.method,db=env.DB;
@@ -98,7 +98,7 @@ export async function radarApi(request,env,{authorized,json,error,readBody}) {
    db.prepare('SELECT * FROM radar_runs ORDER BY id DESC LIMIT 50').all()]);
   return json({sources:sources.results,items:items.results,runs:runs.results});
  }
- if(method==='POST'&&path==='/api/admin/radar/run')return json({runs:await runRadar(db)});
+ if(method==='POST'&&path==='/api/admin/radar/run')return run('radar');
  const source=path.match(/^\/api\/admin\/radar\/sources\/([a-z-]+)$/),item=path.match(/^\/api\/admin\/radar\/items\/([a-f0-9-]{36})$/);
  if(method==='PUT'&&(source||item)){
   let body;try{body=await readBody(request);}catch{return error(400,'invalid_body');}
