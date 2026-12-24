@@ -12,7 +12,7 @@
 ![Cloudflare](https://img.shields.io/badge/Cloudflare-Workers-F38020?style=flat-square)
 ![Database](https://img.shields.io/badge/Database-D1-475569?style=flat-square)
 ![Platform](https://img.shields.io/badge/Platform-Web%20%2F%20PWA-475569?style=flat-square)
-[![Tests](https://img.shields.io/badge/Node%2024-88%20tests-15803d?style=flat-square)](docs/PROJECT_STATUS.md)
+[![Tests](https://img.shields.io/badge/Node%2024-91%20tests-15803d?style=flat-square)](docs/PROJECT_STATUS.md)
 
 [**休眠与恢复指南**](docs/HIBERNATION.md) · [功能导航](#功能导航) · [快速开始](#快速开始) · [开发日志](docs/CHANGELOG.md)
 
@@ -26,7 +26,7 @@
 
 与单纯的优惠列表不同，海外雷达将公开资源、自动化情报、私人收藏和系统运维组织在统一的工作区中，采用简洁的黑白灰界面，支持桌面、移动设备以及 PWA。
 
-> **2026-12-24 · 开发已恢复，生产保持休眠。** V1.0 RC1 已通过 PR #16 合并至 main。尚未部署，下一步见[上线准备清单](docs/RC1_CHECKLIST.md)。封面为示意图。详见 [当前验证范围](docs/PROJECT_STATUS.md)、[分步上线与回滚](docs/RECOVERY.md)。
+> **2026-12-24 · 开发已恢复，生产保持休眠。** V1.0 RC1 已通过 PR #16 合并至 main。[独立测试环境](docs/STAGING.md)已验证，生产尚未部署。详见[上线准备清单](docs/RC1_CHECKLIST.md)。封面为示意图。详见 [当前验证范围](docs/PROJECT_STATUS.md)、[分步上线与回滚](docs/RECOVERY.md)。
 
 ## 当前状态
 
