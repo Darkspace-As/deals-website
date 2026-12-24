@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>实机验收与反馈 · 海外雷达</title>
+  <link rel="stylesheet" href="/checklist.css">
+  <script defer src="/checklist.js"></script>
+</head>
+<body>
+  <header>
+    <a href="/" target="_blank" rel="noopener noreferrer">海外雷达 <span aria-hidden="true">↗</span></a>
+    <span>RC1　/　隔离测试</span>
+  </header>
+  <main>
+    <div class="heading intro"><h1>实机验收</h1><a class="jump" href="#feedback">填写反馈 ↓</a></div>
+    <p>通过后勾选对应设备的一栏。点左上角打开测试站，返回此页记录问题。</p>
+    <p id="storage" role="status">草稿仅存当前标签页，不上传。请在两台设备上分别导出，关闭前先保存。</p>
+    <noscript>请允许 JavaScript 后再打开清单。</noscript>
+    <div class="panels">
+      <section aria-labelledby="tasks">
+        <div class="heading"><h2 id="tasks">验收清单</h2><output id="progress" aria-live="polite">已通过 0 / 12</output></div>
+        <progress id="meter" value="0" max="12" aria-label="已通过项数"></progress>
+        <table>
+          <thead><tr><th scope="col">检查项目</th><th scope="col">iPhone</th><th scope="col">iPad</th></tr></thead>
+          <tbody id="steps">
+            <tr><th scope="row"><b>进入与登录</b><span>首页显示“隔离测试”。错误令牌被拒，正确令牌可登录。</span></th></tr>
+            <tr><th scope="row"><b>布局与输入</b><span>切换横竖屏、开合侧栏、输入长中文，键盘不挡提交。iPad 另测分屏。</span></th></tr>
+            <tr><th scope="row"><b>搜索与翻页</b><span>首页搜索后清空。在主动信息发现页翻到第 2 页，再筛选“模拟公告”。</span></th></tr>
+            <tr><th scope="row"><b>笔记与下载</b><span>新建虚构笔记，导出后在“文件”中确认中文可读。</span></th></tr>
+            <tr><th scope="row"><b>退出与隐私</b><span>退出管理后台，切页并返回。私人笔记不应直接显示。</span></th></tr>
+            <tr><th scope="row"><b>主屏幕与离线</b><span>添加到主屏幕并联网启动，断网后切页应提示离线，恢复网络后页面可用。</span></th></tr>
+          </tbody>
+        </table>
+      </section>
+      <section id="feedback" aria-labelledby="issues">
+        <div class="heading"><h2 id="issues">问题反馈</h2><button id="add">＋ 新增问题</button></div>
+        <p>每个问题填一份，均可选填。请勿填写访问码、令牌或个人资料。截图请脱敏后另附。</p>
+        <div id="reports"></div>
+      </section>
+    </div>
+    <button id="clear">清空本页记录</button>
+    <details id="preview">
+      <summary>查看或手动复制验收结果</summary>
+      <textarea id="result" rows="10" readonly aria-label="验收结果全文"></textarea>
+    </details>
+  </main>
+  <footer>
+    <span id="message" role="status"></span>
+    <div class="buttons">
+      <button id="copy">复制结果</button>
+      <button id="share" hidden>分享</button>
+      <button id="save"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>导出 TXT</button>
+    </div>
+  </footer>
+</body>
+</html>

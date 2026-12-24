@@ -64,3 +64,31 @@ test('explicit device acceptance keeps the gate and the eight-hour session, inva
  env.LAB_UNTIL=String(Date.now()+60000);
  assert.equal((await access(env.LAB_ACCESS)).status,303);
 });
+
+test('checklist assets require the lab session, deep links use only a fixed return path',async()=>{
+ const origin='https://'+host;
+ const env={LAB_HOST:host,LAB_ADMIN:'a'.repeat(43),LAB_ACCESS:'b'.repeat(43),LAB_UNTIL:'device-acceptance',
+  ASSETS:{fetch:async request=>{
+   const html=!request.url.endsWith('.js');
+   return new Response(html?'<div class="hero-actions">': '/* script */',
+    {headers:{'content-type':html?'text/html':'text/javascript'}});
+  }}};
+ const get=(path,headers)=>lab.fetch(new Request(origin+path,{headers}),env);
+ const cookie='__Host-radar-lab='+env.LAB_ACCESS;
+ for(const path of ['/checklist','/checklist.js','/checklist.css']){
+  assert.equal((await get(path)).status,403);
+  const res=await get(path,{cookie});
+  assert.equal(res.status,200);assert.equal(res.headers.get('cache-control'),'no-store');
+ }
+ assert.match(await (await get('/',{cookie})).text(),/实机验收与反馈/);
+ assert.match(await (await get('/checklist',{accept:'text/html'})).text(),/access[?]next=checklist/);
+ const submit=async next=>{
+  const body='code='+env.LAB_ACCESS;
+  return lab.fetch(new Request(origin+'/__lab/access?next='+next,{method:'POST',body,
+   headers:{origin,'content-type':'application/x-www-form-urlencoded','content-length':String(body.length)}}),env);
+ };
+ assert.equal((await submit('checklist')).headers.get('location'),'/checklist');
+ assert.equal((await submit('https://foreign.invalid')).headers.get('location'),'/');
+ env.LAB_UNTIL='0';
+ assert.equal((await get('/checklist',{cookie})).status,403);
+});

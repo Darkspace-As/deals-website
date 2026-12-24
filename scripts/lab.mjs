@@ -103,6 +103,8 @@ async function create(mode){
  save('wrangler.json',config);
  for(const f of ['src','public','scripts/staging-worker.mjs','scripts/sandbox.mjs'])
   cpSync(join(root,f),join(dir,f),{recursive:true});
+ // Keep these files out of the production assets directory.
+ cpSync(join(root,'scripts/lab-assets'),join(dir,'public'),{recursive:true});
  const schema=(...command)=>cli('d1',...command,cloud?'--remote':'--local','-c','wrangler.json');
  for(const [i,d] of dbs.entries()){
   const folder=d.migrations_dir,files=readdirSync(join(root,folder)).filter(f=>f.endsWith('.sql')).sort();
