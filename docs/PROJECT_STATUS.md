@@ -1,5 +1,15 @@
 # 项目状态与阶段性封存
 
+## 2026-12-24 · PR #21 已合并，等待双端实机验收
+
+[PR #21](https://github.com/Darkspace-As/deals-website/pull/21) 于北京时间 2026-12-24 20:34:31 合并至 main。[最新 CI](https://github.com/Darkspace-As/deals-website/actions/runs/51584760018) 通过，[合并提交 `ad6e23d`](https://github.com/Darkspace-As/deals-website/commit/ad6e23d0a1809760f903afb80046bb7035f5196a) 的两个父提交为 `eec888f` 和 `c81c614`，文件树与通过检查的 `c81c614` 一致。
+
+合并后在本地 main 使用 Node 24.24.0 重跑 96 项测试及部署 dry-run，均通过。全新本地隔离站通过公开库 11 项和私库 3 项迁移。两端联测通过旧草稿导入、并发自动保存、离线合并、刷新恢复、统一 TXT 下载和会话失效检查。
+
+现有测试站继续开放至所有者确认 iPhone 和 iPad 均已验收。原版本承接全部流量，双库绑定和登录保护保留，预览与定时任务关闭。WebKit 与 Chromium 分别验证登录、同步读取、刷新、退出和禁止缓存。本次只读检查未改动云端清单。核验时清单已用 2 次写入，剩余 1,198 次。该上限独立于业务接口计数，读取和页面请求仍会消耗账户额度。
+
+本次未重新部署测试站，未新增付费或操作生产环境。实机步骤见[验收清单](RC1_CHECKLIST.md#双端同步实机验收)。
+
 ## 2026-12-24 · 两端同步已部署至现有测试站
 
 [PR #20](https://github.com/Darkspace-As/deals-website/pull/20) 已合并到 main 的 `eec888f`。本轮开发分支在原站增加可选管理员同步，只使用测试 PRIVATE_DB 的 lab_checklist。保留地址、密钥、测试数据和验收期限，未启用 Cron、收费项目或生产服务。[实机步骤和发布说明](STAGING.md)
