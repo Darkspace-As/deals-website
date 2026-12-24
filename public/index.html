@@ -16,20 +16,20 @@
     <main>
       <section class="hero" aria-labelledby="hero-title">
         <div class="eyebrow">OVERSEAS RADAR · 资源情报工作区</div>
-        <h1 id="hero-title">今天想了解什么海外资源？</h1>
+        <h1 id="hero-title">今天想查什么资源？</h1>
         <p>发现海外优惠、金融与通信资源，追踪官方情报，管理你的个人收藏。</p>
         <form id="workspace-search" class="hero-search" role="search"><label class="search"><span class="sr-only">本地搜索公开信息</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="search" type="search" placeholder="搜索海外优惠、银行、手机卡…" autocomplete="off"></label><button class="search-submit" type="submit" aria-label="查看搜索结果"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-7 7 7-7 7 7"/></svg></button></form><div class="hero-actions"><a class="button button-light" href="#offers">浏览公开资源 <span aria-hidden="true">↓</span></a> <a class="button button-light" href="/radar.html">情报采集中心</a> <a class="button button-light" href="/discovery.html">主动信息发现</a> <a class="button button-light" href="/quality.html">信息质量中心</a> <a class="button button-light" href="/personal.html">我的资源库</a> <a class="button button-light" href="/assistant.html">AI 助手</a></div>
       </section>
 
       <div id="global-error" class="notice notice-error" role="alert" hidden></div>
       <section class="stats" aria-label="真实数据库统计">
-        <article class="stat"><span class="stat-label">公开记录</span><strong id="stat-records">—</strong><span>来自当前 D1 API</span></article>
+        <article class="stat"><span class="stat-label">公开记录</span><strong id="stat-records">—</strong><span>已收录</span></article>
         <article class="stat"><span class="stat-label">启用分类</span><strong id="stat-categories">—</strong><span>由管理员维护</span></article>
-        <article class="stat"><span class="stat-label">公开来源</span><strong id="stat-sources">—</strong><span>可打开原始链接核验</span></article>
+        <article class="stat"><span class="stat-label">公开来源</span><strong id="stat-sources">—</strong><span>查看原文核验</span></article>
       </section>
 
       <section id="offers" aria-labelledby="offers-title">
-        <div class="section-head"><div><h2 id="offers-title">公开资源</h2><p>公开数据由数据库返回；资格、价格和条款可能变化，请以官方来源为准。</p></div><span class="checked">不代表你已符合资格</span></div>
+        <div class="section-head"><div><h2 id="offers-title">公开资源</h2><p>资格、价格和条款可能变化，请以官方来源为准。</p></div><span class="checked">不代表你已符合资格</span></div>
         <div class="controls">
           
           <div id="filters" class="filters" role="group" aria-label="按类别筛选"></div>
@@ -46,7 +46,7 @@
         <div id="admin-panel" class="admin-panel" hidden>
           <div class="notice notice-warning">这是公开内容管理，不是私人空间。不要提交敏感身份信息、私人笔记或用户资料。归档为可恢复隐藏，不会物理删除数据。</div>
           <label class="token-label">授权令牌（仅当前页面内存）<input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="管理员 Bearer 令牌"></label>
-          <div class="admin-load-row"><button id="admin-load" class="button" type="button">加载授权管理数据</button><span id="admin-data-status" class="status" role="status">尚未加载</span></div>
+          <div class="admin-load-row"><button id="admin-load" class="button" type="button">加载授权管理数据</button><button type="button" class="button" id="admin-logout">退出管理</button><span id="admin-data-status" class="status" role="status">尚未加载</span></div>
 
           <section class="admin-block" aria-labelledby="record-form-title">
             <h3 id="record-form-title">新增公开资源</h3>

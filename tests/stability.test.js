@@ -141,3 +141,36 @@ test('admin pages filter before counting and paginate ties, histories and delive
  assert.equal((await (await req('quality?candidatesFilter=policy%2057')).json()).pages.candidates.total,1);
  assert.equal((await (await req("discovery?documentsFilter=%27%20OR%201%3D1")).json()).documents.length,0);
 });
+
+test('history preserves the next snapshot for a page boundary comparison',async()=>{
+ const {pub,req}=setup();
+ for(let i=0;i<35;i++)pub.prepare("UPDATE records SET title=? WHERE id='lifeline-communication'").run('Title '+i);
+ const a=await (await req('quality/history/lifeline-communication')).json();
+ const b=await (await req('quality/history/lifeline-communication?versionsPage=2')).json();
+ assert.equal(a.pages.versions.total,36);
+ assert.deepEqual(a.previous,b.versions[0].snapshot);
+ assert.equal(b.versions.length,11);
+});
+test('public pagination bounds each transfer and excludes archives; admin and errors stay uncached',async()=>{
+ const {env,pub}=setup();
+ pub.exec(`WITH RECURSIVE ns(id) AS (SELECT 1 UNION ALL SELECT id+1 FROM ns WHERE id<60)
+  INSERT INTO records(id,title,provider,category_id,summary,amount,details,source_url,tags,verified_at)
+  SELECT 'mock-'||id,'Mock','provider','bank','sample','n/a','test','https://example.test/'||id,'[]','2026-12-01' FROM ns;
+  UPDATE records SET archived_at=CURRENT_TIMESTAMP WHERE id='mock-1';`);
+ const get=page=>worker.fetch(new Request('https://example.test/api/records?page='+page),env);
+ const first=await (await get(1)).json(),last=await (await get(first.next)).json();
+ assert.equal(first.records.length,50);
+ const ids=new Set([...first.records,...last.records].map(r=>r.id));
+ assert.equal(ids.size,66);assert.ok(!ids.has('mock-1'));assert.equal(last.next,null);
+ const invalid=await get(-1);assert.equal(invalid.status,400);assert.equal(invalid.headers.get('cache-control'),'no-store');
+});
+test('concurrent search reservations cap provider calls, including failures',async()=>{
+ const {env}=setup();
+ const {webSearch}=await import('../src/system.js');
+ let calls=0;
+ const results=await Promise.allSettled(Array.from({length:18},()=>webSearch(env,'sample',async()=>{
+  calls++;throw Error('network');
+ })));
+ assert.equal(calls,10);
+ assert.equal(results.filter(x=>x.reason?.message==='daily_limit').length,8);
+});

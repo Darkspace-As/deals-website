@@ -21,7 +21,8 @@
     "status": "node scripts/cloud-lifecycle.mjs status",
     "backup": "node scripts/cloud-lifecycle.mjs backup",
     "local:init": "wrangler d1 migrations apply DB --local --persist-to .wrangler/sandbox -c wrangler.sandbox.toml -y && wrangler d1 migrations apply PRIVATE_DB --local --persist-to .wrangler/sandbox -c wrangler.sandbox.toml -y",
-    "test:restore": "node scripts/restore-drill.mjs"
+    "test:restore": "node scripts/restore-drill.mjs",
+    "test:browser": "npm run pwa:icons && playwright test"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
