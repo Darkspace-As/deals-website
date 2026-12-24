@@ -58,11 +58,21 @@ export async function change(mode,request=api,{resumeBuilds=false}={}){
  return {before:state(before),after:s};
 }
 export function validateTarget(config){
- const values=key=>[...config.matchAll(new RegExp('^'+key+'\\s*=\\s*"([^"]+)"','gm'))].map(m=>m[1]);
- if(values('name').join()!==WORKER||values('binding').join()!=='ASSETS,DB,PRIVATE_DB,AI'||
-    values('database_id').join()!==Object.values(expected).join()||
-    values('database_name').join()!=='overseas-radar-db,overseas-radar-private'||
-    values('main').join()!=='src/index.js'||values('account_id').some(id=>id!==ACCOUNT))
+ // Accept only the small, reviewed configuration grammar used here.
+ // A new TOML section, multiline value or extra binding requires review.
+ const lines=config.split(/\r?\n/).map(v=>v.trim()).filter(v=>v&&!v.startsWith('#'));
+ const expectedDBs=Object.entries(expected).flatMap(([binding,id],index)=>[
+  '[[d1_databases]]','binding = "'+binding+'"',
+  'database_name = "overseas-radar-'+(index?'private':'db')+'"',
+  'database_id = "'+id+'"','migrations_dir = "'+(index?'private-':'')+'migrations"'
+ ]);
+ const allowed=[
+  'name = "'+WORKER+'"','main = "src/index.js"',/^compatibility_date = "\d{4}-\d{2}-\d{2}"$/,
+  /^workers_dev = (true|false)$/,/^preview_urls = (true|false)$/,'keep_vars = true',
+  '[assets]','directory = "./public"','binding = "ASSETS"','run_worker_first = ["/api/*"]',
+  ...expectedDBs,'[triggers]',/^crons = \[(?:"7,17,27,37,47 \* \* \* \*")?\]$/,'[ai]','binding = "AI"'
+ ];
+ if(lines.length!==allowed.length||allowed.some((rule,i)=>typeof rule==='string'?rule!==lines[i]:!rule.test(lines[i])))
   throw Error('Unexpected production target');
 }
 function localMode(mode,write=true){
@@ -82,7 +92,7 @@ async function backup(){
  for(const [binding,id] of Object.entries(expected)){
   const path=join(dir,binding==='DB'?'public.sql':'private.sql');
   // Account and actual production bindings were verified above. No import or mutation.
-  run(['d1','export',binding,'--remote','--output',path]);
+  run(['d1','export',binding,'--remote','-c',join(here,'wrangler.toml'),'--output',path]);
   chmodSync(path,0o600);const bytes=readFileSync(path);
   if(!bytes.length||!bytes.toString('utf8').includes('CREATE TABLE'))throw Error('Export missing schema: '+binding);
   manifest.files.push({binding,database_id:id,file:basename(path),bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')});

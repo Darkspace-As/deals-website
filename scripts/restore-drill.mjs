@@ -9,7 +9,12 @@ import assert from 'node:assert/strict';
 import {backupTables} from '../src/system.js';
 
 const dir=mkdtempSync(join(tmpdir(),'radar-drill-'));
-for(const path of ['wrangler.sandbox.toml','migrations','private-migrations'])cpSync(path,join(dir,path),{recursive:true});
+// First reconstruct main's deployed schema with data. Only the temporary
+// fixture gets the newer migrations, never edit the repository's history.
+function baseline(folder,last){
+ cpSync(folder,join(dir,folder),{recursive:true,filter:file=>
+  file===folder||!file.endsWith('.sql')||Number(file.split(/[\\/]/).pop().slice(0,4))<=last});
+}
 function local(...args){
  execFileSync(process.execPath,[resolve('node_modules/wrangler/bin/wrangler.js'),'d1',...args,'--local','-c','wrangler.sandbox.toml'],
   {cwd:dir,env:{...process.env,WRANGLER_SEND_METRICS:'false'},timeout:120000,stdio:['ignore','pipe','inherit']});
@@ -21,16 +26,31 @@ function snapshot(db){
  const counts=Object.fromEntries(tables.map(({name})=>[name,db.prepare('SELECT count(*) n FROM "'+name+'"').get().n]));
  const migrations=db.prepare('SELECT name FROM d1_migrations ORDER BY id').all().map(r=>r.name);
  const schema=db.prepare("SELECT type,name FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name").all();
- return {counts,migrations,schema};
+ const hashes=Object.fromEntries(tables.map(({name})=>{
+  const rows=db.prepare('SELECT * FROM "'+name+'"').all().map(r=>JSON.stringify(r)).sort();
+  return [name,createHash('sha256').update(JSON.stringify(rows)).digest('hex')];
+ }));
+ return {counts,migrations,schema,hashes};
 }
 const restored={};
 try{
+ cpSync('wrangler.sandbox.toml',join(dir,'wrangler.sandbox.toml'));
+ baseline('migrations',8);
+ baseline('private-migrations',2);
  for(const [binding,scope,seed] of [
   ['DB','public',"UPDATE records SET title='Synthetic record' WHERE id='lifeline-communication'; INSERT INTO radar_items(id,title,url,source_id,fingerprint) VALUES('sample','Synthetic','https://example.test/','fed-banking','abc')"],
   ['PRIVATE_DB','private',"INSERT INTO private_bookmarks(id,kind,ref_id,folder_id,title,url) VALUES('sample','record','lifeline-communication','inbox','Synthetic record','https://example.test/'); INSERT INTO private_notes(id,title,body) VALUES('n','Sample','Synthetic fixture')"]
  ]){
   local('migrations','apply',binding,'-y');
-  local('execute',binding,'--command',seed);
+  const legacy=scope==='public'
+   ? `INSERT INTO system_jobs(job,last_started,outcome,executions) VALUES ('radar','2026-11-15 01:00:00','running',107);
+      INSERT INTO discovery_runs(keyword_id,outcome,created_at) VALUES ('bank','ok','2026-11-15 03:00:00'),('bank','http_503','2026-11-15 04:00:00')`
+   : `INSERT INTO notification_deliveries(event_key,channel,status) VALUES ('push:2026-11-15','telegram','accepted');
+      INSERT INTO notifications(event_key,kind,title,body) VALUES ('radar:sample','new','Existing','Fixture')`;
+  local('execute',binding,'--command',seed+';'+legacy);
+  const folder=scope==='public'?'migrations':'private-migrations';
+  cpSync(folder,join(dir,folder),{recursive:true});
+  local('migrations','apply',binding,'-y');
   const file=join(dir,scope+'.sql');
   local('export',binding,'--output',file);
   const sql=readFileSync(file);
@@ -52,6 +72,14 @@ try{
   console.log(scope,JSON.stringify({sha256:createHash('sha256').update(sql).digest('hex'),migrations:original.migrations.length,counts:original.counts}));
  }
  const pub=restored.public,priv=restored.private;
+ // Exercise backfills and triggers after the restore, including the old
+ // in-flight lease and the immutable prior delivery.
+ assert.equal(pub.prepare("SELECT last_success FROM discovery_keywords WHERE id='bank'").get().last_success,'2026-11-15 03:00:00');
+ assert.equal(pub.prepare("SELECT count(*) n FROM radar_sources WHERE id IN ('irs-itin','visible-esim','chase-checking') AND enabled=0").get().n,3);
+ pub.exec("UPDATE system_jobs SET executions=executions+1,last_started=CURRENT_TIMESTAMP,lease='fixture' WHERE job='radar'; UPDATE system_jobs SET last_finished=CURRENT_TIMESTAMP, outcome='ok', lease=NULL WHERE job='radar'");
+ assert.deepEqual(pub.prepare('SELECT execution,outcome FROM system_runs ORDER BY execution').all().map(r=>[r.execution,r.outcome]),[[107,'timeout'],[108,'ok']]);
+ assert.equal(priv.prepare("SELECT count(*) n FROM notification_deliveries d JOIN delivery_attempts a ON d.id=a.delivery_id WHERE d.attempts=1 AND a.status='accepted'").get().n,1);
+ assert.equal(priv.prepare("INSERT OR IGNORE INTO notifications(event_key,kind,title,body) VALUES ('radar:sample','new','Replay','Fixture')").run().changes,0);
  const r=priv.prepare("SELECT b.ref_id FROM private_bookmarks b JOIN private_folders f ON b.folder_id=f.id WHERE b.id='sample'").get();
  assert.equal(pub.prepare('SELECT r.title FROM records r JOIN categories c ON c.id=r.category_id WHERE r.id=?').get(r.ref_id).title,'Synthetic record');
  assert.equal(pub.prepare('SELECT count(*) n FROM record_versions WHERE record_id=?').get(r.ref_id).n,2);

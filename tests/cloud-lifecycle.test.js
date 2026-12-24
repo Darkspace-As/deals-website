@@ -56,3 +56,9 @@ test('local production target mismatch blocks recovery and backup',()=>{
  for(const value of [WORKER,'PRIVATE_DB','overseas-radar-db','e23141a6'])assert.throws(()=>validateTarget(config.replace(value,'changed')));
  assert.throws(()=>validateTarget(readFileSync('wrangler.sandbox.toml','utf8')));
 });
+
+test('production checks reject swapped migration directories and extra account settings',()=>{
+ const config=readFileSync('wrangler.toml','utf8');
+ assert.throws(()=>validateTarget(config.replace('migrations_dir = "private-migrations"','migrations_dir = "migrations"')));
+ assert.throws(()=>validateTarget("  account_id = 'different'\n"+config));
+});
