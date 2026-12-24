@@ -1,5 +1,21 @@
 # 项目状态与阶段性封存
 
+## 2026-12-24 · RC1 等待 iPhone 与 iPad 实机验收
+
+[PR #18](https://github.com/Darkspace-As/deals-website/pull/18) 收录独立测试站脚本、双库升级和浏览器验收记录。应用及测试脚本版本为 `1dc3e88`。本地 91 项 Node 测试及 22 项浏览器回归通过，云端浏览器验证范围见下文。
+
+**保留现有测试站和两套测试库供所有者验收。** 入口按原配置于北京时间 2026-12-31 19:44:29 失效。到期不会自动删除资源。验收结果、延期需求和清理决定分别记录，详情见[验收清单](RC1_CHECKLIST.md)。
+
+生产继续休眠，不新增付费。测试环境合并不改变生产数据库、入口、Cron 或自动构建设置。
+
+## 2026-12-24 · RC1 云端隔离验收
+
+[PR #17](https://github.com/Darkspace-As/deals-website/pull/17) 已合并至 main 的 5fea53d。独立测试 Worker 已部署，生产继续休眠。仅在所有者确认的 Workers Free 项目账户新建测试资源，未访问生产数据库。测试地址、访问码、真实资源清单不进仓库。
+
+- 云端模拟双库从 DB 0008 和 PRIVATE_DB 0002 升级至 0011、0003，核对历史回填和库间隔离。分别导出 SQL 至独立内存 SQLite，25 张公开库表（含测试计数表）和 11 张私人库表通过完整性及外键检查。
+- HTTPS 实站在 Chromium 161.0.8219.4、WebKit 27.2 验证手机和平板视口、分页、鉴权、私人导出、退出及 PWA 离线重连。五个时点经过 scheduled 处理程序，运行记录均为 ok。未启用常驻 Cron。
+- 已核对模拟 AI、搜索、双库绑定、无真实 AI 绑定、预览关闭、空调度和 1,200 次业务调用上限。模拟触顶返回 429，恢复原测试计数后读取正常。实机、实际时钟触发、生产容量与账单未验证。详见[隔离环境说明](STAGING.md)。
+
 ## 2026-12-24 · RC1 已合并至 main，生产继续休眠
 
 [PR #16](https://github.com/Darkspace-As/deals-website/pull/16) 合并提交为 [e228a52](https://github.com/Darkspace-As/deals-website/commit/e228a52948ebebdb143b4338001c2a7c56077810)。[CI](https://github.com/Darkspace-As/deals-website/actions/runs/51574988786) 通过，合并后文件树与 119dab5 完全一致。已在本地 main 重跑 npm test（88/88）和 npm run dry-run。

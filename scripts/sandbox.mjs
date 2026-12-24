@@ -21,7 +21,7 @@ async function fixture(url,{method}={}){
  if(pathname.endsWith('.xml'))return new Response('<rss><channel><item><title>本地模拟监管公告</title><link>/sample</link></item></channel></rss>',{headers:{'content-type':'text/xml'}});
  return new Response('<main>'+('Total Checking · eSIM · ITIN · 本地页面样例 '.repeat(6))+'</main>',{headers:{'content-type':'text/html'}});
 }
-function bindings(env){
+export function bindings(env){
  return {DB:env.DB,PRIVATE_DB:env.PRIVATE_DB,ASSETS:env.ASSETS,
   ADMIN_TOKEN:'synthetic-only-administrator-token-0000',fetcher:fixture,
   BRAVE_SEARCH_API_KEY:'mock-search-only',TELEGRAM_BOT_TOKEN:'123456:'+('x'.repeat(24)),TELEGRAM_CHAT_ID:'123456',
