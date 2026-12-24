@@ -13,6 +13,9 @@ function withinTestWindow(until){
  const deadline=Number(until);
  return Number.isSafeInteger(deadline)&&deadline>Date.now();
 }
+// Advisory snapshot from an existing API response, never an authorization
+// or quota input. Avoid a second query (and any public DB access on sync).
+const usageCookie=used=>'__Host-lab-usage='+used+'; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800';
 const reject=status=>new Response(null,{status,headers});
 const login=checklist=>new Response(`<!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -64,19 +67,22 @@ export default {
   if(p==='/__lab/checklist'){
    if(!await tokenMatches(request.headers.get('authorization'),'Bearer '+env.LAB_ADMIN))return reject(401);
    if(request.method==='PUT'&&request.headers.get('origin')!==u.origin)return reject(403);
-   try{return await checklist(request,env.PRIVATE_DB,headers);}
+   const used=request.headers.get('cookie')?.match(/(?:^|;\s*)__Host-lab-usage=(\d{1,4})(?:;|$)/)?.[1];
+   const syncHeaders=used&&Number(used)<=1200?{...headers,'x-lab-last-used':used}:headers;
+   try{return await checklist(request,env.PRIVATE_DB,syncHeaders);}
    catch{return reject(503);}
   }
   if(p.startsWith('/api/')||p.startsWith('/__lab/')){
    if(p.startsWith('/__lab/')&&(!await tokenMatches(request.headers.get('authorization'),'Bearer '+env.LAB_ADMIN)||
      request.method!=='POST'||!/^\/__lab\/tick\/(7|17|27|37|47)$/.test(p)))return reject(403);
    const slot=await env.DB.prepare('UPDATE lab_budget SET used=used+1 WHERE id=1 AND used<1200 RETURNING used').first();
-   if(!slot)return reject(429);
+   if(!slot)return new Response(null,{status:429,headers:{...headers,'set-cookie':usageCookie(1200)}});
    const mock=labBindings(env);
    const result=p.startsWith('/__lab/')?await replay(Number(p.split('/').pop()),mock):await worker.fetch(request,mock);
    const h=new Headers(result.headers);
    for(const [k,v] of Object.entries(headers))h.set(k,v);
    h.set('x-lab-used',String(slot.used));
+   h.append('set-cookie',usageCookie(slot.used));
    return new Response(result.body,{status:result.status,headers:h});
   }
   const asset=await env.ASSETS.fetch(request);

@@ -41,6 +41,7 @@ test('exhausted lab budget blocks business calls including scheduled replays',as
   const req=new Request('https://'+host+p,{method:'POST',headers:{cookie:'__Host-radar-lab='+env.LAB_ACCESS,Authorization:'Bearer '+env.LAB_ADMIN}});
   const res=await lab.fetch(req,env);
   assert.equal(res.status,429);assert.equal(res.headers.get('cache-control'),'no-store');
+  assert.match(res.headers.get('set-cookie'),/^__Host-lab-usage=1200; Secure; HttpOnly; SameSite=Strict/);
  }
 });
 

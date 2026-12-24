@@ -1,5 +1,18 @@
+export const devices=['iPhone','iPad'];
+export const statuses={todo:'待验证',pass:'通过',fail:'失败',na:'不适用'};
+export const tasks=[
+ ['Safari 进入','错误访问码被拒，正确登录后显示隔离测试。'],
+ ['布局与分屏','旋转屏幕、开合导航，检查安全区。iPad 另测半屏和窄分屏。'],
+ ['输入与翻页','输入长中文，清空搜索。发现页翻到第 2 页，再筛选模拟公告。'],
+ ['管理权限','测试错误令牌、登录和退出。返回后不显示私人内容。'],
+ ['私人资料','新建虚构笔记，横滑比较收藏，下载并核对中文。'],
+ ['主屏幕安装','添加到主屏幕，从图标冷启动，检查独立窗口。'],
+ ['离线与重连','断网切页检查提示和隐私，恢复网络后页面可用。'],
+ ['收尾清理','清理模拟笔记和下载副本，退出后台。验收结果另行保存。']
+];
 export const fields=[
  ['问题标题','text','wide'],
+ ['验收设备',devices],['关联项目',tasks.map(t=>t[0])],['浏览器','text'],
  ['设备型号','text'],['系统版本','text'],
  ['打开方式',['Safari','主屏幕','其他']],['显示模式',['竖屏','横屏','iPad 分屏']],
  ['页面','text'],['网络','text'],['出现时间','text','wide'],
@@ -8,7 +21,37 @@ export const fields=[
  ['补充说明或附件名','textarea','wide']
 ];
 
-export const empty=()=>({checks:Array(12).fill(false),reports:[]});
+export const empty=()=>({checks:Array(tasks.length*2).fill('todo'),reports:[]});
+
+// v1 stored six pairs of booleans. Account for the old order of privacy
+// and notes, and split the combined PWA check. Cleanup is a new item.
+export function upgrade(data){
+ if(!Array.isArray(data?.checks)||!Array.isArray(data?.reports))throw Error('Invalid checklist');
+ if(data.checks.length===16)return data;
+ if(data.checks.length!==12)throw Error('Unknown checklist version');
+ const checks=empty().checks.map((_,i)=>{
+  const old=[0,1,2,4,3,5,5,-1][Math.floor(i/2)];
+  return old>=0&&data.checks[old*2+i%2]===true?'pass':'todo';
+ });
+ return {checks,reports:data.reports.map(({id,values})=>({id,values:complete(values)}))};
+}
+export const complete=(values={})=>Object.fromEntries(fields.map(([k])=>[k,values[k]??'']));
+
+export function identify(ua,platform,touches){
+ const tablet=/iPad/.test(ua)||(/Mac/.test(platform)&&touches>1);
+ const device=tablet?'iPad':/iPhone/.test(ua)?'iPhone':'';
+ const version=ua.match(/(?:CPU (?:iPhone )?OS|iPhone OS) ([0-9_]+)/)?.[1];
+ const browser=[['CriOS','Chrome'],['FxiOS','Firefox'],['EdgiOS','Edge'],['Edg/','Edge'],['Chrome','Chrome'],
+  ['Firefox','Firefox'],['Safari','Safari']].find(([key])=>ua.includes(key))?.[1]||'';
+ return {device,browser,os:device&&version?(tablet?'iPadOS ':'iOS ')+version.replaceAll('_','.') :''};
+}
+
+export const cap=1200;
+export const level=(used,max)=>used>=max?'已达上限':used>=max*0.95?'即将耗尽':used>=max*0.8?'用量偏高':'正常';
+export function counts(data,i){
+ const values=data.checks.filter((_,n)=>n%2===i);
+ return Object.fromEntries(Object.keys(statuses).map(k=>[k,values.filter(v=>v===k).length]));
+}
 const same=(a,b)=>a===b||!!(a&&b&&fields.every(([k])=>a.values[k]===b.values[k]));
 const byId=list=>new Map(list.map(r=>[r.id,r]));
 
@@ -24,7 +67,13 @@ export function changes(base,local){
 // Three-way merge. Independent fields commute. A conflicting edit survives
 // as a separate report, and a deletion never discards a concurrent edit.
 export function merge(base,local,remote){
- const checks=remote.checks.map((v,i)=>local.checks[i]===base.checks[i]?v:local.checks[i]);
+ const collisions=[];
+ const checks=remote.checks.map((v,i)=>{
+  const a=base.checks[i],b=local.checks[i];
+  if(a===b||v===b)return v;
+  if(a!==v)collisions.push({index:i,local:b,remote:v});
+  return b;
+ });
  const before=byId(base.reports),here=byId(local.reports),out=byId(remote.reports);
  let conflict=false;
  for(const id of new Set([...before.keys(),...here.keys()])){
@@ -54,5 +103,5 @@ export function merge(base,local,remote){
    out.set(id,b);
   }
  }
- return {data:{checks,reports:[...out.values()]},conflict};
+ return {data:{checks,reports:[...out.values()]},conflict,collisions};
 }

@@ -39,8 +39,7 @@ tbody th{padding:14px 4px 14px 0}
 th span{display:block;margin-top:4px;font-size:13px}
 tbody tr,details{border-top:1px solid var(--line)}
 td{padding:0}
-td label{min-height:62px;display:grid;place-items:center}
-input[type=checkbox]{width:25px;height:25px;margin:0;cursor:pointer;accent-color:var(--ink)}
+
 .jump{font-size:14px;font-weight:500;border-bottom:1px solid var(--line)}
 #feedback p{margin:10px 0 14px}
 summary{padding:13px 0;font-weight:600;overflow-wrap:anywhere}
@@ -79,5 +78,51 @@ footer{position:fixed;inset:auto 0 0;background:var(--surface);border-top:1px so
 #syncbar{max-width:540px;margin:0 auto 6px;justify-content:space-between;font-size:14px}
 #refresh{flex-shrink:0}
 #warning:not(:empty){font-weight:600;color:var(--ink)}
-body:has(#syncbar:not([hidden])){padding-bottom:calc(210px + env(safe-area-inset-bottom))}
+body:has(#syncbar:not([hidden])){padding-bottom:calc(242px + env(safe-area-inset-bottom))}
 button:disabled{opacity:.6}
+
+.identity,.actions{display:flex;align-items:center;gap:12px;margin:16px 0;flex-wrap:wrap}
+.identity select,#format{width:auto;margin:0;flex-shrink:0}
+#detected,#pending,.stamp{font-size:13px;color:var(--muted)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 14px}
+.pair>div{border-radius:12px;padding:10px;background:var(--paper);min-width:0;font-size:13px}
+.pair strong{font-size:15px;display:block}
+.pair progress{margin:9px 0;height:4px}
+.pair .active{outline:1px solid var(--ink);outline-offset:-1px}
+#stamps>div{overflow-wrap:anywhere}
+#tools{margin-top:12px;font-size:14px}
+#restore,#usage{margin:10px 0}
+#usage input{font-variant-numeric:tabular-nums}
+#business.attention,#budget.attention,#warning:not(:empty),#limits.attention{background:var(--ink);color:var(--surface);padding:10px;border-radius:9px}
+thead th:not(:first-child){width:68px}
+thead th.current{color:var(--ink);font-weight:700}
+td{padding:2px}
+td select{appearance:none;text-align:center;text-align-last:center;padding:0 2px;cursor:pointer;font-weight:500;margin:0;min-height:48px}
+td select[data-value=todo]{color:var(--muted);border-style:dashed}
+td select[data-value=fail]{background:var(--ink);color:var(--surface);font-weight:700}
+td select[data-value=pass]{border-color:var(--ink)}
+td select[data-value=na]{background:var(--paper)}
+option{color:var(--ink);background:var(--surface)}
+#format{max-width:86px;min-width:0;padding-inline:6px}
+#state{overflow-wrap:anywhere}
+#syncbar button{padding-inline:10px}
+#message:not(:empty){padding-inline:6px}
+#save svg{display:none}
+#storage:empty,#warning:empty{display:none}
+#undo{position:fixed;z-index:2;right:18px;bottom:calc(152px + env(safe-area-inset-bottom));background:var(--ink);color:var(--surface)}
+@media(max-width:380px){
+ .buttons{gap:4px}.buttons button{font-size:13px}#format{max-width:74px}
+ thead th:not(:first-child){width:62px}
+ .pair>div{padding:8px}
+}
+#reports details{scroll-margin-top:14px}
+#reports select{min-width:0;max-width:100%}
+#device{max-width:140px}
+#steps th{overflow-wrap:anywhere}
+#steps select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#steps td{vertical-align:middle}
+@media(max-height:510px){
+ footer{position:static;padding-top:12px;background:var(--paper)}
+ body,body:has(#syncbar:not([hidden])){padding-bottom:env(safe-area-inset-bottom)}
+ #undo{position:static}
+}
