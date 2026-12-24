@@ -5,7 +5,7 @@ import {join,resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
-import {schema} from './lab-checklist.mjs';
+import {schema as checklistSchema} from './lab-checklist.mjs';
 import {ACCOUNT,WORKER} from './cloud-lifecycle.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -125,7 +125,7 @@ async function create(mode){
   assert.equal(query("SELECT name FROM sqlite_schema WHERE name='"+(i?'records':'private_notes')+"'").length,0);
   assert.equal(query(i?"SELECT 1 FROM delivery_attempts WHERE status='accepted'":"SELECT 1 FROM discovery_keywords WHERE id='bank' AND last_success IS NOT NULL").length,1);
   if(!i)query('CREATE TABLE lab_budget(id INTEGER PRIMARY KEY,used INTEGER NOT NULL); INSERT INTO lab_budget VALUES(1,0)');
-  else for(const sql of schema)query(sql);
+  else for(const sql of checklistSchema)query(sql);
   console.log(d.binding,files.length,'migrations, backfill, foreign keys and isolation OK');
  }
  if(!cloud)writeFileSync(join(dir,'.dev.vars'),Object.entries(JSON.parse(readFileSync(join(dir,'lab.keys.json')))).map(([k,v])=>k+'='+v).join('\n'),{mode:0o600});

@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <title>实机验收与反馈 · 海外雷达</title>
   <link rel="stylesheet" href="/checklist.css">
-  <script defer src="/checklist.js"></script>
+  <script type="module" src="/checklist.js"></script>
 </head>
 <body>
   <header>
@@ -16,7 +16,16 @@
   <main>
     <div class="heading intro"><h1>实机验收</h1><a class="jump" href="#feedback">填写反馈 ↓</a></div>
     <p>通过后勾选对应设备的一栏。点左上角打开测试站，返回此页记录问题。</p>
-    <p id="storage" role="status">草稿仅存当前标签页，不上传。请在两台设备上分别导出，关闭前先保存。</p>
+    <section id="cloud" aria-labelledby="cloudTitle">
+      <div class="heading"><h2 id="cloudTitle">两台设备同步</h2><button id="lock" hidden>退出同步</button></div>
+      <p>在两台设备上分别开启。已有勾选与反馈会合并到测试私库。两端都显示已同步后，在任一端导出。</p>
+      <form id="connect" method="post" autocomplete="off">
+        <input id="token" type="password" placeholder="测试管理员令牌" aria-label="测试管理员令牌" autocomplete="off" required maxlength="80">
+        <button>开启同步</button>
+      </form>
+      <p id="storage" role="status">未开启时只在本标签页暂存。请勿填写真实私人信息。</p>
+      <p id="warning" role="alert"></p>
+    </section>
     <noscript>请允许 JavaScript 后再打开清单。</noscript>
     <div class="panels">
       <section aria-labelledby="tasks">
@@ -47,6 +56,7 @@
     </details>
   </main>
   <footer>
+    <div id="syncbar" hidden><span id="state" role="status"></span><button id="refresh">立即同步</button></div>
     <span id="message" role="status"></span>
     <div class="buttons">
       <button id="copy">复制结果</button>
