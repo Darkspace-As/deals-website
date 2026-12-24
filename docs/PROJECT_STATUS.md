@@ -1,5 +1,11 @@
 # 项目状态与阶段性封存
 
+## 2026-12-24 · RC1 已合并至 main，生产继续休眠
+
+[PR #16](https://github.com/Darkspace-As/deals-website/pull/16) 合并提交为 [e228a52](https://github.com/Darkspace-As/deals-website/commit/e228a52948ebebdb143b4338001c2a7c56077810)。[CI](https://github.com/Darkspace-As/deals-website/actions/runs/51574988786) 通过，合并后文件树与 119dab5 完全一致。已在本地 main 重跑 npm test（88/88）和 npm run dry-run。
+
+默认配置继续关闭入口、预览和 Cron。本次未访问 Cloudflare，未执行生产备份、迁移、部署、恢复或自动构建变更。下一步建议先按[上线准备清单](RC1_CHECKLIST.md)安排隔离环境和实体设备验收。以下保留历史记录。
+
 ## 2026-12-24 · [PR #16](https://github.com/Darkspace-As/deals-website/pull/16) 合并前复查
 
 - 从 1f6a9bf 的 80 项测试继续，Node 24.24.0 本地 88/88，Chromium 和 WebKit 22/22。增加 375×667 的通知草稿与翻页回归、模拟 Telegram 和邮件去重，以及旧执行返回、写入中断、分页期间归档和查询次数验证。
