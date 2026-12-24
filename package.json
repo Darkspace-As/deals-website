@@ -2,9 +2,9 @@
   "name": "us-offer-radar-1128",
   "version": "1.0.0",
   "private": true,
-  "description": "Overseas Radar V1.0 RC1 — hibernated personal intelligence workspace",
+  "description": "Overseas Radar — single-admin intelligence workspace",
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "wrangler dev --ip 127.0.0.1 --local --persist-to .wrangler/sandbox -c wrangler.sandbox.toml",
     "dry-run": "wrangler deploy --dry-run",
     "deploy": "wrangler deploy",
     "phase1:migrate:local": "wrangler d1 migrations apply DB --local --persist-to .wrangler/phase1-local -c wrangler.local.toml -y",
@@ -19,9 +19,12 @@
     "hibernate": "node scripts/cloud-lifecycle.mjs hibernate",
     "restore": "node scripts/cloud-lifecycle.mjs restore",
     "status": "node scripts/cloud-lifecycle.mjs status",
-    "backup": "node scripts/cloud-lifecycle.mjs backup"
+    "backup": "node scripts/cloud-lifecycle.mjs backup",
+    "local:init": "wrangler d1 migrations apply DB --local --persist-to .wrangler/sandbox -c wrangler.sandbox.toml -y && wrangler d1 migrations apply PRIVATE_DB --local --persist-to .wrangler/sandbox -c wrangler.sandbox.toml -y",
+    "test:restore": "node scripts/restore-drill.mjs"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "wrangler": "4.169.0"
   },
   "type": "module"
