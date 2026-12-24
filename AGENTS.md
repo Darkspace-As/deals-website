@@ -1,6 +1,6 @@
 # 海外雷达开发约定
 
-- 所有者已于 2026-12-24 恢复代码开发。先看 docs/PROJECT_STATUS.md 和 docs/RECOVERY.md。保留历史记录与原生 HTML/CSS/JS、Workers、双 D1、PWA 架构。main 合并和仓库公开由所有者决定。
+- 2026-12-24，所有者在 PR #23 后冻结开发。冻结期间保留原测试站供实机验收，生产继续休眠。待所有者明确恢复开发后，再按下列约定继续。先看 docs/PROJECT_STATUS.md 和 docs/RECOVERY.md。保留历史记录与原生 HTML/CSS/JS、Workers、双 D1、PWA 架构。main 合并和仓库公开由所有者决定。
 - 从最新 main 创建独立分支，检查开放 PR、工作区与提交邮箱。分阶段提交，不覆盖其他人的工作。默认 wrangler.toml 保持休眠。生产备份、迁移、部署、恢复、入口、预览、Cron、自动构建、收费与外部服务单独确认。
 - Node 24 配合 lockfile。npm ci 后运行 npm test、npm run dry-run。日常只用 npm run local:init 和 npm run dev。禁止使用生产数据库或真实密钥测试。wrangler.local.toml 仅供历史 phase1。新外部调用必须注入可替换的传输函数，更新 scripts/sandbox.mjs 的封闭模拟。
 - 涉及数据结构时只追加迁移，更新 src/system.js 中的导出白名单及恢复演练，再运行 npm run test:restore。备份、笔记、签名链接、Cookie、日志与令牌不得进入版本库或 PR。示例只用合成数据。
