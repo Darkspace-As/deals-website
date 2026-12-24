@@ -1,3 +1,4 @@
+import {lists} from './pages.js';
 // Fixed, reviewed origins only; no arbitrary outbound user URLs, redirects, or credentials.
 export const SOURCES = Object.freeze({
  'chase-checking': {url:'https://www.chase.com/personal/checking/total-checking',kind:'page',marker:'Total Checking'},
@@ -97,12 +98,13 @@ export async function radarApi(request,env,{run,authorized,json,error,readBody})
  if(!env.DB)return error(503,'database_unavailable');
  if(!await authorized(request,env))return error(env.ADMIN_TOKEN?401:403,env.ADMIN_TOKEN?'unauthorized':'admin_not_configured');
  const path=new URL(request.url).pathname,method=request.method,db=env.DB;
+ const {page,pages,params}=lists(request,db);
  if(method==='GET'&&path==='/api/admin/radar'){
   const [sources,items,runs]=await Promise.all([
    db.prepare('SELECT id,name,url,kind,enabled,next_check,last_checked,failures,(SELECT created_at FROM radar_runs WHERE source_id=s.id AND outcome=\'ok\' ORDER BY id DESC LIMIT 1) last_success,(SELECT count(*) FROM radar_items WHERE source_id=s.id AND status=\'pending\') pending FROM radar_sources s ORDER BY id').all(),
-   db.prepare("SELECT * FROM radar_items ORDER BY status='pending' DESC,detected_at DESC LIMIT 100").all(),
-   db.prepare('SELECT * FROM radar_runs ORDER BY id DESC LIMIT 50').all()]);
-  return json({sources:sources.results,items:items.results,runs:runs.results});
+   page('items',"SELECT * FROM radar_items","status='pending' DESC,detected_at DESC,id",['title', 'source_id', 'status']),
+   page('runs','SELECT * FROM radar_runs','id DESC',['source_id', 'outcome'])]);
+  return json({pages,sources:sources.results,items:items.results,runs:runs.results});
  }
  if(method==='POST'&&path==='/api/admin/radar/run')return run('radar');
  const source=path.match(/^\/api\/admin\/radar\/sources\/([a-z-]+)$/),item=path.match(/^\/api\/admin\/radar\/items\/([a-f0-9-]{36})$/);

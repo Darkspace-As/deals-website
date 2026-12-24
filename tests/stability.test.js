@@ -117,3 +117,27 @@ test('official pages are opt-in, detect changes and reject unexpected templates'
  assert.deepEqual((await runRadar(env.DB,mock('second'),22000)).map(r=>r.count),[1,1,1]);
  assert.deepEqual((await runRadar(env.DB,mock(''),44000)).map(r=>r.outcome),Array(3).fill('missing_marker'));
 });
+
+test('admin pages filter before counting and paginate ties, histories and delivery attempts',async()=>{
+ const {req,pub,priv}=setup();
+ for(let i=0;i<58;i++){
+  pub.prepare("INSERT INTO discovery_documents(id,title,url,kind) VALUES (?, ?, ?, 'Rule')").run('2026-'+i,'Policy '+i,'https://example.test/'+i);
+  priv.prepare("INSERT INTO notifications(event_key,kind,title,body) VALUES (?,?,?,'test')").run('key'+i,i%2?'new':'change','News '+i);
+ }
+ priv.exec("INSERT INTO notification_deliveries(event_key,channel,status) VALUES ('push:test','email','accepted')");
+ for(const path of ['quality','system','notifications','discovery','radar','quality/history/lifeline-communication']){
+  const r=await req(path);
+  assert.equal(r.status,200,path);
+  assert.equal(r.headers.get('cache-control'),'no-store');
+  assert.ok((await r.json()).pages);
+ }
+ const a=await (await req('discovery')).json(),b=await (await req('discovery?documentsPage=2')).json();
+ assert.equal(a.pages.documents.total,58);
+ assert.equal(new Set([...a.documents,...b.documents].map(r=>r.id)).size,50);
+ const c=await (await req('notifications?kind=new&messagesPage=2&unread=1')).json();
+ assert.equal(c.pages.messages.total,29);
+ assert.equal(c.messages.length,4);
+ assert.equal(c.deliveries[0].history,'accepted');
+ assert.equal((await (await req('quality?candidatesFilter=policy%2057')).json()).pages.candidates.total,1);
+ assert.equal((await (await req("discovery?documentsFilter=%27%20OR%201%3D1")).json()).documents.length,0);
+});

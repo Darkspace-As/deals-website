@@ -222,8 +222,23 @@ async function handleApi(request, env) {
     return json({ tags: results });
   }
   if (method === "GET" && path === "/api/records") {
-    const { results } = await env.DB.prepare(`${RECORD_SELECT} WHERE r.archived_at IS NULL ORDER BY r.sort_order,r.id`).all();
-    return json({ records: results.map(row => recordRow(row)) });
+    const value=url.searchParams.get('page')??'1';
+    if(!/^[1-9]\d{0,6}$/.test(value))return error(400,'invalid_page');
+    const page=Number(value),size=50;
+    const anonymous=!request.headers.has('authorization')&&!request.headers.has('cookie');
+    const cache=anonymous&&page===1&&!url.search&&typeof caches!=='undefined'?caches.default:null;
+    const key=new Request(new URL('/api/records?page=1',url));
+    if(cache){
+      const hit=await cache.match(key).catch(()=>null);
+      if(hit)return hit;
+    }
+    const {results}=await env.DB.prepare(`${RECORD_SELECT} WHERE r.archived_at IS NULL ORDER BY r.sort_order,r.id LIMIT ? OFFSET ?`).bind(size+1,(page-1)*size).all();
+    const response=json({records:results.slice(0,size).map(recordRow),next:results.length>size?page+1:null});
+    if(cache&&results.length<=size){
+      response.headers.set('cache-control','public, max-age=30');
+      await cache.put(key,response.clone()).catch(()=>{});
+    }
+    return response;
   }
   const recordMatch = /^\/api\/records\/([a-z0-9][a-z0-9_-]{0,63})$/.exec(path);
   if (method === "GET" && recordMatch) {

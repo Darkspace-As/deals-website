@@ -1,3 +1,4 @@
+import {lists} from './pages.js';
 const ORIGIN='https://www.federalregister.gov', MAX_BYTES=1024*1024, INTERVAL=12*3600;
 const CATEGORIES=['税务 / ITIN','手机 / 通信','金融 / 银行','移民 / 签证','其他'];
 export function validTerm(term){
@@ -96,12 +97,13 @@ export async function discoveryApi(request,env,{run,authorized,json,error,readBo
  if(!env.DB)return error(503,'database_unavailable');
  if(!await authorized(request,env))return error(env.ADMIN_TOKEN?401:403,env.ADMIN_TOKEN?'unauthorized':'admin_not_configured');
  const db=env.DB,p=new URL(request.url).pathname,m=request.method;
+ const {page,pages,params}=lists(request,db);
  if(m==='GET'&&p==='/api/admin/discovery'){
   const [keywords,documents,runs]=await Promise.all([
    db.prepare('SELECT k.*,(SELECT count(*) FROM discovery_matches m JOIN discovery_documents d ON d.id=m.document_id WHERE m.keyword_id=k.id AND d.status=\'pending\') AS pending FROM discovery_keywords k ORDER BY term').all(),
-   db.prepare("SELECT d.*, (SELECT group_concat(k.term, ' | ') FROM discovery_matches x JOIN discovery_keywords k ON k.id=x.keyword_id WHERE x.document_id=d.id) AS keywords,(SELECT group_concat(DISTINCT k.category) FROM discovery_matches x JOIN discovery_keywords k ON k.id=x.keyword_id WHERE x.document_id=d.id) AS categories FROM discovery_documents d ORDER BY status='pending' DESC,published DESC,detected_at DESC LIMIT 100").all(),
-   db.prepare('SELECT r.*,k.term FROM discovery_runs r JOIN discovery_keywords k ON k.id=r.keyword_id ORDER BY r.id DESC LIMIT 50').all()]);
-  return json({keywords:keywords.results,documents:documents.results,runs:runs.results,categories:CATEGORIES});
+   page('documents',"SELECT d.*, (SELECT group_concat(k.term, ' | ') FROM discovery_matches x JOIN discovery_keywords k ON k.id=x.keyword_id WHERE x.document_id=d.id) AS keywords,(SELECT group_concat(DISTINCT k.category) FROM discovery_matches x JOIN discovery_keywords k ON k.id=x.keyword_id WHERE x.document_id=d.id) AS categories FROM discovery_documents d","status='pending' DESC,published DESC,detected_at DESC,id",['title', 'keywords', 'categories', 'status']),
+   page('runs','SELECT r.*,k.term FROM discovery_runs r JOIN discovery_keywords k ON k.id=r.keyword_id','id DESC',['term', 'outcome'])]);
+  return json({pages,keywords:keywords.results,documents:documents.results,runs:runs.results,categories:CATEGORIES});
  }
  if(m==='POST'&&p==='/api/admin/discovery/run')return run('discovery');
  let body;try{body=await readBody(request);}catch{return error(400,'invalid_body');}

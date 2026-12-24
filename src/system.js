@@ -1,3 +1,4 @@
+import {lists} from './pages.js';
 import {runRadar} from './radar.js';
 import {runDiscovery} from './discovery.js';
 import {runQuality} from './quality.js';
@@ -56,14 +57,16 @@ export async function systemApi(request,env,{authorized,json,error,readBody,cont
  if(!await authorized(request,env))return error(env.ADMIN_TOKEN?401:403,env.ADMIN_TOKEN?'unauthorized':'admin_not_configured');
  if(!env.DB||!env.PRIVATE_DB)return error(503,'database_unavailable');
  const db=env.DB,priv=env.PRIVATE_DB,u=new URL(request.url),p=u.pathname,base='/api/admin/system',method=request.method;
+ const {page,pages,params}=lists(request,db);
  if(method==='GET'&&p===base){
-  const [pub,pri,jobRows,setting,reportRows,contentRows]=await Promise.all([
+  const [pub,pri,jobRows,setting,reportRows,contentRows,history]=await Promise.all([
    db.prepare("SELECT (SELECT count(*) FROM records) records,(SELECT count(*) FROM radar_items) radar,(SELECT count(*) FROM discovery_documents) discovery,(SELECT count(*) FROM quality_checks) checks,(SELECT count(*) FROM intel_content WHERE outcome='ok') content,(SELECT attempts FROM ai_usage WHERE day=date('now')) ai_used,(SELECT attempts FROM web_search_usage WHERE day=date('now')) search_used").first(),
    priv.prepare("SELECT (SELECT count(*) FROM notifications) notifications,(SELECT count(*) FROM notification_runs) notification_runs,(SELECT count(*) FROM private_bookmarks) bookmarks,(SELECT count(*) FROM private_notes) notes").first(),
-   db.prepare('SELECT * FROM system_jobs ORDER BY job').all(),db.prepare('SELECT auto_ai FROM automation_settings WHERE id=1').first(),
-   db.prepare('SELECT * FROM intel_ai_reports ORDER BY day DESC LIMIT 7').all(),
-   db.prepare("SELECT c.document_id,d.title,d.url,c.content_kind,c.truncated,c.outcome,c.fetched_at,length(c.body) AS chars FROM intel_content c JOIN discovery_documents d ON d.id=c.document_id ORDER BY c.fetched_at DESC LIMIT 30").all()]);
-  return json({version:'1.0-rc1',counts:{...pub,...pri},jobs:jobRows.results,auto_ai:!!setting?.auto_ai,model:MODEL,ai_available:!!env.AI,web_available:typeof env.BRAVE_SEARCH_API_KEY==='string'&&env.BRAVE_SEARCH_API_KEY.length>10,reports:reportRows.results,content:contentRows.results,tables:{public:PUB,private:PRIV}});
+   db.prepare('SELECT job,last_started,last_finished,outcome,executions FROM system_jobs ORDER BY job').all(),db.prepare('SELECT auto_ai FROM automation_settings WHERE id=1').first(),
+   page('reports','SELECT * FROM intel_ai_reports','day DESC',['day', 'status']),
+   page('content',"SELECT c.document_id,d.title,d.url,c.content_kind,c.truncated,c.outcome,c.fetched_at,length(c.body) AS chars FROM intel_content c JOIN discovery_documents d ON d.id=c.document_id",'fetched_at DESC,document_id',['title', 'outcome', 'content_kind']),
+   page('history','SELECT * FROM system_runs','id DESC',['job','outcome','started'])]);
+  return json({pages,history:history.results,version:'1.0-rc1',counts:{...pub,...pri},jobs:jobRows.results,auto_ai:!!setting?.auto_ai,model:MODEL,ai_available:!!env.AI,web_available:typeof env.BRAVE_SEARCH_API_KEY==='string'&&env.BRAVE_SEARCH_API_KEY.length>10,reports:reportRows.results,content:contentRows.results,tables:{public:PUB,private:PRIV}});
  }
  if(method==='GET'&&p===base+'/backup'){
   const scope=u.searchParams.get('scope'),table=u.searchParams.get('table'),after=Number(u.searchParams.get('after')||'0');

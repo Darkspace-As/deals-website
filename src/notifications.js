@@ -1,3 +1,4 @@
+import {lists} from './pages.js';
 const ROOT='https://us-offer-radar-1128.abyssinian-pulsar.workers.dev/notifications.html';
 const DAY=86400000, OFFSET=8*3600000;
 const channels=['telegram','email'], switches=['new_items','changes','expiry','health','daily','weekly','telegram','email'];
@@ -138,9 +139,16 @@ export async function notificationApi(request,env,{run,authorized,json,error,rea
  if(!await authorized(request,env))return error(env.ADMIN_TOKEN?401:403,env.ADMIN_TOKEN?'unauthorized':'admin_not_configured');
  if(!env.PRIVATE_DB||!env.DB)return error(503,'database_unavailable');
  const db=env.PRIVATE_DB,path=new URL(request.url).pathname,method=request.method,base='/api/admin/notifications';
+ const {page,pages,params}=lists(request,db);
  if(method==='GET'&&path===base){
-  const [settings,messages,runs,deliveries,unread]=await Promise.all([db.prepare('SELECT * FROM notification_settings WHERE id=1').first(),db.prepare('SELECT * FROM notifications ORDER BY id DESC LIMIT 200').all(),db.prepare('SELECT * FROM notification_runs ORDER BY id DESC LIMIT 30').all(),db.prepare('SELECT * FROM notification_deliveries ORDER BY id DESC LIMIT 30').all(),db.prepare('SELECT count(*) AS n FROM notifications WHERE read_at IS NULL').first()]);
-  return json({settings,messages:messages.results,runs:runs.results,deliveries:deliveries.results,unread:unread.n,configured:Object.fromEntries(channels.map(c=>[c,configured(env,c)]))});
+  const filters=['1'],args=[],kind=params.get('kind');
+  if(kind){
+   if(!allowedKinds.includes(kind))return error(400,'invalid_kind');
+   filters.push('kind=?');args.push(kind);
+  }
+  if(params.get('unread')==='1')filters.push('read_at IS NULL');
+  const [settings,messages,runs,deliveries,unread]=await Promise.all([db.prepare('SELECT * FROM notification_settings WHERE id=1').first(),page('messages','SELECT * FROM notifications WHERE '+filters.join(' AND '),'id DESC',['title','body'],args),page('runs','SELECT * FROM notification_runs','id DESC',['outcome', 'created_at']),page('deliveries',"SELECT d.*,(SELECT group_concat(status,' → ') FROM (SELECT status FROM delivery_attempts WHERE delivery_id=d.id ORDER BY attempt)) history FROM notification_deliveries d",'id DESC',['channel', 'status', 'event_key']),db.prepare('SELECT count(*) AS n FROM notifications WHERE read_at IS NULL').first()]);
+  return json({pages,settings,messages:messages.results,runs:runs.results,deliveries:deliveries.results,unread:unread.n,configured:Object.fromEntries(channels.map(c=>[c,configured(env,c)]))});
  }
  if(method==='POST'&&path===base+'/run')return run('notifications');
  if(method==='POST'&&path===base+'/read-all'){await db.prepare('UPDATE notifications SET read_at=CURRENT_TIMESTAMP WHERE read_at IS NULL').run();return json({ok:true});}
