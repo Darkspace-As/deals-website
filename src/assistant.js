@@ -13,9 +13,9 @@ function cleanRow(r,blocked){
 }
 async function catalog(db){
  const [r,a,d]=await Promise.all([
- db.prepare("SELECT 'record' kind,r.id,r.title,r.provider,c.name category,r.summary,r.amount,r.details,r.source_url url,r.verified_at,r.review_status,r.expires_at FROM records r JOIN categories c ON c.id=r.category_id WHERE r.archived_at IS NULL ORDER BY r.sort_order LIMIT 300").all(),
- db.prepare("SELECT 'radar' kind,id,title,url,detected_at created_at FROM radar_items WHERE status<>'dismissed' ORDER BY detected_at DESC LIMIT 100").all(),
- db.prepare("SELECT 'discovery' kind,d.id,d.title,d.url,d.published,d.detected_at created_at,substr(ic.body,1,2501) body,ic.content_kind,ic.truncated,coalesce((SELECT group_concat(DISTINCT k.category) FROM discovery_matches m JOIN discovery_keywords k ON k.id=m.keyword_id WHERE m.document_id=d.id),'') category FROM discovery_documents d LEFT JOIN intel_content ic ON ic.document_id=d.id WHERE d.status<>'dismissed' ORDER BY detected_at DESC LIMIT 100").all()]);
+ db.prepare("SELECT 'record' kind,r.id,r.title,r.provider,c.name category,r.summary,r.amount,r.details,r.source_url url,r.verified_at,r.review_status,r.expires_at FROM records r JOIN categories c ON c.id=r.category_id WHERE r.archived_at IS NULL ORDER BY r.sort_order,r.id LIMIT 300").all(),
+ db.prepare("SELECT 'radar' kind,id,title,url,detected_at created_at FROM radar_items WHERE status<>'dismissed' ORDER BY detected_at DESC,id LIMIT 100").all(),
+ db.prepare("SELECT 'discovery' kind,d.id,d.title,d.url,d.published,d.detected_at created_at,substr(ic.body,1,2501) body,ic.content_kind,ic.truncated,coalesce((SELECT group_concat(DISTINCT k.category) FROM discovery_matches m JOIN discovery_keywords k ON k.id=m.keyword_id WHERE m.document_id=d.id),'') category FROM discovery_documents d LEFT JOIN intel_content ic ON ic.document_id=d.id WHERE d.status<>'dismissed' ORDER BY d.detected_at DESC,d.id LIMIT 100").all()]);
  return [...r.results,...a.results,...d.results];
 }
 export function selectSources(rows,query,selection,mode){
@@ -35,7 +35,13 @@ export async function assistantApi(request,env,{authorized,json,error,readBody,c
  const db=env.DB,p=new URL(request.url).pathname,method=request.method,base='/api/admin/assistant';
  if(method==='GET'&&p===base){
   const r=await db.prepare('SELECT attempts FROM ai_usage WHERE day=?').bind(day()).first();
-  const rows=await catalog(db);
+  // The picker needs only labels. Keep the same order and limits as catalog().
+  const lists=await Promise.all([
+   db.prepare("SELECT 'record' kind,id,title FROM records WHERE archived_at IS NULL ORDER BY sort_order,id LIMIT 300").all(),
+   db.prepare("SELECT 'radar' kind,id,title FROM radar_items WHERE status<>'dismissed' ORDER BY detected_at DESC,id LIMIT 100").all(),
+   db.prepare("SELECT 'discovery' kind,id,title FROM discovery_documents WHERE status<>'dismissed' ORDER BY detected_at DESC,id LIMIT 100").all()
+  ]);
+  const rows=lists.flatMap(list=>list.results);
   return json({model:MODEL,available:!!env.AI,limit:LIMIT,used:r?.attempts||0,items:rows.map(({kind,id,title})=>({kind,id,title})),modes:Object.keys(tasks)});
  }
  if(method!=='POST'||p!==base)return error(404,'not_found');

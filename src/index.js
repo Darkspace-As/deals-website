@@ -16,7 +16,7 @@ const JSON_HEADERS = {
 const MAX_BODY_BYTES = 32 * 1024;
 const MAX_FIELD = { title: 240, provider: 160, summary: 2000, amount: 500, details: 1000, tags: 12, tag: 80, name: 160 };
 const RECORD_SELECT = `
-  SELECT r.id,r.title,r.provider,c.name AS category,r.category_id,r.summary,r.amount,r.details,
+  SELECT r.id,r.sort_order,r.title,r.provider,c.name AS category,r.category_id,r.summary,r.amount,r.details,
     r.source_url,
     COALESCE((SELECT json_group_array(t.name) FROM record_tags rt JOIN tags t ON t.id=rt.tag_id WHERE rt.record_id=r.id), r.tags) AS tags,
     r.verified_at, r.review_status, r.expires_at, r.archived_at IS NOT NULL AS archived
@@ -225,6 +225,9 @@ async function handleApi(request, env) {
     const value=url.searchParams.get('page')??'1';
     if(!/^[1-9]\d{0,6}$/.test(value))return error(400,'invalid_page');
     const page=Number(value),size=50;
+    const cursors=url.searchParams.getAll('cursor');
+    const cursor=cursors[0]?.match(/^(-?\d{1,15}):([a-z0-9][a-z0-9_-]{0,63})$/);
+    if(cursors.length&&(!cursor||cursors.length!==1||url.searchParams.has('page')))return error(400,'invalid_cursor');
     const anonymous=!request.headers.has('authorization')&&!request.headers.has('cookie');
     const cache=anonymous&&page===1&&!url.search&&typeof caches!=='undefined'?caches.default:null;
     const key=new Request(new URL('/api/records?page=1',url));
@@ -232,8 +235,14 @@ async function handleApi(request, env) {
       const hit=await cache.match(key).catch(()=>null);
       if(hit)return hit;
     }
-    const {results}=await env.DB.prepare(`${RECORD_SELECT} WHERE r.archived_at IS NULL ORDER BY r.sort_order,r.id LIMIT ? OFFSET ?`).bind(size+1,(page-1)*size).all();
-    const response=json({records:results.slice(0,size).map(recordRow),next:results.length>size?page+1:null});
+    // Keep numeric pages for older clients. The home page seeks on public_order
+    // so archiving an earlier row cannot shift the next page past an item.
+    const seek=cursor?' AND (r.sort_order,r.id)>(?,?)':'';
+    const args=cursor?[Number(cursor[1]),cursor[2],size+1,0]:[size+1,(page-1)*size];
+    const {results}=await env.DB.prepare(`${RECORD_SELECT} WHERE r.archived_at IS NULL${seek} ORDER BY r.sort_order,r.id LIMIT ? OFFSET ?`).bind(...args).all();
+    const last=results.length>size?results[size-1]:null;
+    const response=json({records:results.slice(0,size).map(recordRow),next:last&&!cursor?page+1:null,
+      nextCursor:last?last.sort_order+':'+last.id:null});
     if(cache&&results.length<=size){
       response.headers.set('cache-control','public, max-age=30');
       await cache.put(key,response.clone()).catch(()=>{});

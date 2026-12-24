@@ -170,6 +170,13 @@ test('public pagination bounds each transfer and excludes archives; admin and er
  assert.equal(first.records.length,50);
  const ids=new Set([...first.records,...last.records].map(r=>r.id));
  assert.equal(ids.size,66);assert.ok(!ids.has('mock-1'));assert.equal(last.next,null);
+ pub.prepare("UPDATE records SET archived_at=CURRENT_TIMESTAMP WHERE id=?").run(first.records[0].id);
+ const after=value=>worker.fetch(new Request('https://example.test/api/records?cursor='+value),env);
+ const rest=await (await after(encodeURIComponent(first.nextCursor))).json();
+ assert.deepEqual(rest.records,last.records);
+ assert.equal(rest.nextCursor,null);
+ for(const bad of ['','abc','0:bad%20id','0:mock-2&page=2','0:mock-2&cursor=1:a'])
+  assert.equal((await after(bad)).status,400);
  const invalid=await get(-1);assert.equal(invalid.status,400);assert.equal(invalid.headers.get('cache-control'),'no-store');
 });
 test('concurrent search reservations cap provider calls, including failures',async()=>{
@@ -249,4 +256,27 @@ test('interrupted source and quality claims expire with the ten-minute job lease
  for(const run of [runRadar,runQuality])await run(env.DB,fixture,12345,()=>false);
  assert.equal(pub.prepare('SELECT next_check FROM quality_checks').get().next_check,12945);
  assert.equal(pub.prepare('SELECT next_check FROM radar_sources WHERE enabled=1').get().next_check,12945);
+});
+
+test('quality ranks once per page, assistant picker skips article bodies',async()=>{
+ const {env,req,pub}=setup();
+ pub.exec("INSERT INTO discovery_documents(id,title,url,kind) VALUES ('123','Example','https://example.test/a','Rule')");
+ const sql=[],prepare=env.DB.prepare;
+ env.DB.prepare=q=>{sql.push(q);return prepare(q);};
+ const result=await (await req('quality?candidatesFilter=example')).json();
+ assert.equal(result.pages.candidates.total,1);
+ assert.equal(sql.filter(q=>q.includes('row_number()')).length,1);
+ assert.equal((await (await req('quality?candidatesPage=4')).json()).pages.candidates.number,1);
+ sql.length=0;
+ const picker=await (await req('assistant')).json();
+ assert.ok(picker.items.some(r=>r.id==='123'));
+ assert.equal(sql.some(q=>/intel_content|r\.details/.test(q)),false);
+});
+
+test('discovery respects an explicit last page when total count is missing',async()=>{
+ const {env}=setup();
+ const fetcher=()=>Response.json({total_pages:1,next_page_url:null,results:[
+  {document_number:'2026-10',title:'Policy',html_url:'https://www.federalregister.gov/documents/10'}]});
+ const [first]=await runDiscovery(env.DB,fetcher,12345,{DISCOVERY_PAGE_SIZE:1});
+ assert.equal(first.more,false);
 });

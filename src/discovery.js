@@ -41,7 +41,9 @@ async function requestDocs(term,fetcher,now,page,size,remaining){
   const docs=parseDocuments(data,size),length=data.results.length;
   const total=Number.isSafeInteger(data.count)&&data.count>=0?data.count:null;
   const scanned=(page-1)*size+length;
-  const more=total===null?Boolean(data.next_page_url)||length===size:scanned<total;
+  const more=total!==null?scanned<total:
+   Number.isSafeInteger(data.total_pages)?page<data.total_pages:
+   Object.hasOwn(data,'next_page_url')?Boolean(data.next_page_url):length===size;
   if(length>size||(more&&length<size)||(length&&!docs.length))throw Error('invalid_response');
   return {docs,total,scanned,more,skipped:length-docs.length};
  }finally{clearTimeout(timer);}

@@ -9,6 +9,17 @@ export function lists(request,db){
   const where=term?' WHERE instr(lower('+fields.map(f=>"coalesce("+f+",'')").join("||' '||")+' ),lower(?))>0':'';
   const source=' FROM ('+query+')'+where;
   if(term)args=[...args,term];
+  // Counting a ranked union separately would repeat its full deduplication.
+  // An empty out-of-range page still needs the normal clamping path below.
+  if(extra==='ranked'){
+   const rows=await db.prepare('SELECT *,count(*) OVER () AS page_total'+source+' ORDER BY '+order+' LIMIT ? OFFSET ?')
+    .bind(...args,size,(requested-1)*size).all();
+   if(rows.results.length||requested===1){
+    pages[name]={number:requested,size,total:rows.results[0]?.page_total??0,term,count:rows.results.length};
+    for(const row of rows.results)delete row.page_total;
+    return rows;
+   }
+  }
   const {n:total}=await db.prepare('SELECT count(*) n'+source).bind(...args).first();
   const number=Math.min(requested,Math.max(1,Math.ceil(total/size)));
   const rows=await db.prepare('SELECT *'+source+' ORDER BY '+order+' LIMIT ? OFFSET ?')

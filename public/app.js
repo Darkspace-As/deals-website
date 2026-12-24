@@ -175,7 +175,7 @@
     while (path) {
       const page = await request(path);
       records.push(...page.records);
-      path = page.next ? '/records?page=' + page.next : null;
+      path = page.nextCursor ? '/records?cursor=' + encodeURIComponent(page.nextCursor) : page.next ? '/records?page=' + page.next : null;
     }
     return { records };
   }
