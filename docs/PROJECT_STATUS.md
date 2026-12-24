@@ -1,5 +1,11 @@
 # 项目状态与阶段性封存
 
+## 2026-12-24 · 云端测试站已开放实机验收清单
+
+[PR #19](https://github.com/Darkspace-As/deals-website/pull/19) 已合并至 main 的 `65693b9`。现有测试站继续使用原有访问码及实机验收模式。首页“实机验收与反馈”或测试站路径 `/checklist` 均可进入，生产站不包含该页面。
+
+Chromium 与 WebKit 已在真实测试站验证登录保护、两台设备的勾选项、多问题草稿、刷新、中文 TXT 下载、清空和会话失效。本人实机验收仍待完成。测试期间业务额度保持 50/1,200，未启用持续调度、真实服务或新增付费。见[操作说明](STAGING.md)。
+
 ## 2026-12-24 · RC1 等待 iPhone 与 iPad 实机验收
 
 [PR #18](https://github.com/Darkspace-As/deals-website/pull/18) 已合并至 main 的 `8ce1497`。此前已完成 22 项浏览器回归，云端浏览器验证范围见下文。

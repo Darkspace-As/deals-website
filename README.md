@@ -12,7 +12,7 @@
 ![Cloudflare](https://img.shields.io/badge/Cloudflare-Workers-F38020?style=flat-square)
 ![Database](https://img.shields.io/badge/Database-D1-475569?style=flat-square)
 ![Platform](https://img.shields.io/badge/Platform-Web%20%2F%20PWA-475569?style=flat-square)
-[![Tests](https://img.shields.io/badge/Node%2024-92%20tests-15803d?style=flat-square)](docs/PROJECT_STATUS.md)
+[![Tests](https://img.shields.io/badge/Node%2024-93%20tests-15803d?style=flat-square)](docs/PROJECT_STATUS.md)
 
 [**休眠与恢复指南**](docs/HIBERNATION.md) · [功能导航](#功能导航) · [快速开始](#快速开始) · [开发日志](docs/CHANGELOG.md)
 
