@@ -1,5 +1,11 @@
 # 项目状态与阶段性封存
 
+## 2026-12-24 · 两端同步已部署至现有测试站
+
+[PR #20](https://github.com/Darkspace-As/deals-website/pull/20) 已合并到 main 的 `eec888f`。本轮开发分支在原站增加可选管理员同步，只使用测试 PRIVATE_DB 的 lab_checklist。保留地址、密钥、测试数据和验收期限，未启用 Cron、收费项目或生产服务。[实机步骤和发布说明](STAGING.md)
+
+本地通过 96 项 Node 测试、22 项浏览器用例、双库恢复演练、dry-run 及清单专项联测。实站已核对版本全量生效、绑定及空调度。WebKit 自动保存合成反馈，独立 Chromium 会话统一下载并移除该反馈。云端联测用掉清单专用写入额度 2 次。并发和断网重连在本地隔离站验证，实体 iPhone 与 iPad 待所有者验收。
+
 ## 2026-12-24 · 云端测试站已开放实机验收清单
 
 [PR #19](https://github.com/Darkspace-As/deals-website/pull/19) 已合并至 main 的 `65693b9`。现有测试站继续使用原有访问码及实机验收模式。首页“实机验收与反馈”或测试站路径 `/checklist` 均可进入，生产站不包含该页面。

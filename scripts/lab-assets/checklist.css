@@ -70,3 +70,14 @@ footer{position:fixed;inset:auto 0 0;background:var(--surface);border-top:1px so
   .buttons button{font-size:14px}
   #save svg{display:none}
 }
+
+#cloud{margin-top:18px}
+#connect,#syncbar{display:flex;gap:8px;align-items:center}
+#connect{margin:10px 0;flex-wrap:wrap}
+#connect input{flex:1 1 180px;margin:0}
+#connect button{background:var(--ink);color:var(--surface)}
+#syncbar{max-width:540px;margin:0 auto 6px;justify-content:space-between;font-size:14px}
+#refresh{flex-shrink:0}
+#warning:not(:empty){font-weight:600;color:var(--ink)}
+body:has(#syncbar:not([hidden])){padding-bottom:calc(210px + env(safe-area-inset-bottom))}
+button:disabled{opacity:.6}

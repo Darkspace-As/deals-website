@@ -27,11 +27,11 @@ for(const engine of [chromium,webkit]){
   page.on('request',r=>{
    const url=new URL(r.url());
    if(url.protocol==='blob:')return;
-   if(url.origin!==baseURL||!['/checklist','/checklist.css','/checklist.js','/__lab/access','/favicon.ico'].includes(url.pathname))
+   if(url.origin!==baseURL||!['/checklist','/checklist.css','/checklist.js','/checklist-model.js','/__lab/access','/favicon.ico'].includes(url.pathname))
     unexpected.push(url.pathname);
   });
   const fits=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-  for(const part of ['','.js','.css']){
+  for(const part of ['','.js','-model.js','.css']){
    const r=await ctx.request.get('/checklist'+part,{maxRedirects:0});
    assert.equal(r.status(),403);assert.equal(r.headers()['cache-control'],'no-store');
   }
@@ -42,7 +42,7 @@ for(const engine of [chromium,webkit]){
   await page.locator('#steps input').first().waitFor();
   const home=await ctx.request.get('/');
   assert.match(await home.text(),/href="\/checklist">实机验收与反馈/);
-  for(const part of ['','.js','.css']){
+  for(const part of ['','.js','-model.js','.css']){
    const r=await ctx.request.get('/checklist'+part);
    assert.equal(r.status(),200);
    assert.equal(r.headers()['cache-control'],'no-store');
