@@ -9,7 +9,7 @@ assert.match(name,/^radar-lab-[a-f0-9]{12}$/);
 const folder=join('.wrangler',name);
 const read=file=>JSON.parse(readFileSync(join(folder,file),'utf8'));
 const config=read('wrangler.json'),host=config.vars.LAB_HOST;
-const expected=labConfig(name,host,read('created.json'),Number(config.vars.LAB_UNTIL));
+const expected=labConfig(name,host,read('created.json'),config.vars.LAB_UNTIL);
 assert.equal(config.name,name);
 assert.deepEqual(config.d1_databases,expected.d1_databases);
 const baseURL='https://'+host,ignoreHTTPSErrors=host==='127.0.0.1:8793';

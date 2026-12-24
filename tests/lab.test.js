@@ -35,11 +35,32 @@ test('expired, unauthenticated and cross-origin lab requests never touch either 
  assert.equal((await req('/api/records',{headers:{cookie}})).status,403);
 });
 test('exhausted lab budget blocks business calls including scheduled replays',async()=>{
- const env={LAB_HOST:host,LAB_ADMIN:'a'.repeat(43),LAB_ACCESS:'b'.repeat(43),LAB_UNTIL:String(Date.now()+60000),
+ const env={LAB_HOST:host,LAB_ADMIN:'a'.repeat(43),LAB_ACCESS:'b'.repeat(43),LAB_UNTIL:'device-acceptance',
   DB:{prepare(sql){assert.match(sql,/used<1200 RETURNING used/);return {first:async()=>null};}}};
  for(const p of ['/api/records','/__lab/tick/7']){
   const req=new Request('https://'+host+p,{method:'POST',headers:{cookie:'__Host-radar-lab='+env.LAB_ACCESS,Authorization:'Bearer '+env.LAB_ADMIN}});
   const res=await lab.fetch(req,env);
   assert.equal(res.status,429);assert.equal(res.headers.get('cache-control'),'no-store');
  }
+});
+
+test('explicit device acceptance keeps the gate and the eight-hour session, invalid expiry closes it',async()=>{
+ const env={LAB_HOST:host,LAB_ADMIN:'a'.repeat(43),LAB_ACCESS:'b'.repeat(43),LAB_UNTIL:'device-acceptance'};
+ const origin='https://'+host;
+ const access=code=>{
+  const body='code='+code;
+  return lab.fetch(new Request(origin+'/__lab/access',{method:'POST',body,headers:{origin,
+   'content-length':String(body.length),'content-type':'application/x-www-form-urlencoded'}}),env);
+ };
+ const valid=await access(env.LAB_ACCESS);
+ assert.equal(valid.status,303);
+ assert.match(valid.headers.get('set-cookie'),/Secure; HttpOnly; SameSite=Strict; Path=\/; Max-Age=28800/);
+ assert.equal((await access('wrong')).status,403);
+ assert.equal((await lab.fetch(new Request(origin+'/api/records'),env)).status,403);
+ for(const value of [undefined,'','Infinity','device-acceptance ','unknown','0',String(Date.now()-1)]){
+  env.LAB_UNTIL=value;
+  assert.equal((await access(env.LAB_ACCESS)).status,403);
+ }
+ env.LAB_UNTIL=String(Date.now()+60000);
+ assert.equal((await access(env.LAB_ACCESS)).status,303);
 });
