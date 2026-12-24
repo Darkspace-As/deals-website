@@ -1,5 +1,6 @@
 // Only used by the isolated test configuration. No scheduled export or live integrations.
 import worker,{tokenMatches,scheduledJobName} from '../src/index.js';
+import {checklist} from './lab-checklist.mjs';
 import {bindings} from './sandbox.mjs';
 
 const cookie='__Host-radar-lab';
@@ -59,6 +60,12 @@ export default {
   if(!manifest&&!await tokenMatches(pass,env.LAB_ACCESS)){
    if(request.method==='GET'&&request.headers.get('accept')?.includes('text/html')&&!p.startsWith('/api/'))return login(['/checklist','/checklist/','/checklist.html'].includes(p));
    return reject(403);
+  }
+  if(p==='/__lab/checklist'){
+   if(!await tokenMatches(request.headers.get('authorization'),'Bearer '+env.LAB_ADMIN))return reject(401);
+   if(request.method==='PUT'&&request.headers.get('origin')!==u.origin)return reject(403);
+   try{return await checklist(request,env.PRIVATE_DB,headers);}
+   catch{return reject(503);}
   }
   if(p.startsWith('/api/')||p.startsWith('/__lab/')){
    if(p.startsWith('/__lab/')&&(!await tokenMatches(request.headers.get('authorization'),'Bearer '+env.LAB_ADMIN)||
