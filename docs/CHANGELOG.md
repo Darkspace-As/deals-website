@@ -2,6 +2,7 @@
 
 ## 2026-12-24 · 测试站清单跨设备同步
 
+- [PR #21](https://github.com/Darkspace-As/deals-website/pull/21) 已合并至 main，见[提交 `ad6e23d`](https://github.com/Darkspace-As/deals-website/commit/ad6e23d0a1809760f903afb80046bb7035f5196a)。合并后核验现有测试站，无需重新部署。
 - 原访问保护内增加管理员验证、自动保存、版本冲突合并、重连恢复和统一 TXT 导出。保留原标签页草稿模式。
 - 仅测试 PRIVATE_DB 新增 lab_checklist。增加单元测试和双浏览器联测，生产配置与迁移保持不变。
 
